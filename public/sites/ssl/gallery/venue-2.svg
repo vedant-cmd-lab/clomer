@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<rect width="1200" height="900" fill="#121212"/>
+<g transform="rotate(-7 600 450) scale(1.22) translate(-110 -80)" color="#FBF7EE" fill="none" stroke="#FBF7EE" stroke-opacity="0.38" stroke-width="9" stroke-linejoin="round">
+    <ellipse cx="330" cy="330" rx="230" ry="170"/><path d="M240 330 H420" />
+    <rect x="640" y="160" width="460" height="300" rx="6"/><line x1="640" y1="310" x2="1100" y2="310"/><line x1="870" y1="160" x2="870" y2="460"/>
+    <rect x="120" y="560" width="420" height="230" rx="6"/><line x1="120" y1="600" x2="540" y2="600" stroke-dasharray="10 10"/><line x1="120" y1="638" x2="540" y2="638" stroke-dasharray="10 10"/><line x1="120" y1="676" x2="540" y2="676" stroke-dasharray="10 10"/><line x1="120" y1="714" x2="540" y2="714" stroke-dasharray="10 10"/><line x1="120" y1="752" x2="540" y2="752" stroke-dasharray="10 10"/>
+    <rect x="640" y="560" width="200" height="230" rx="6"/><rect x="880" y="560" width="220" height="230" rx="6"/></g>
+<rect x="60" y="700" width="1080" height="140" rx="6" fill="#121212" fill-opacity="0.6"/>
+<text x="100" y="764" font-family="Inter, Arial, sans-serif" font-size="54" font-weight="800" fill="#FBF7EE" letter-spacing="-2">the venue</text>
+<text x="100" y="812" font-family="Inter, Arial, sans-serif" font-size="29" font-weight="600" fill="#FBF7EE" fill-opacity="0.8">Photo placeholder · real photo to come</text>
+</svg>

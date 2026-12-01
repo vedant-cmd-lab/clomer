@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import "./globals.css";
-import "./ssl.css";
+import "../globals.css";
+import "../ssl.css";
 
 /* The source loads Inter 400–900 from Google Fonts; next/font self-hosts the same family. */
 const inter = Inter({

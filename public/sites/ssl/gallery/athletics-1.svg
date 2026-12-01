@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<rect width="1200" height="900" fill="#2A3ED7"/>
+<g transform="" color="#FFFFFF" fill="none" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="9" stroke-linejoin="round"><path d="M330 280 H870 A 170 170 0 0 1 870 620 H330 A 170 170 0 0 1 330 280 Z"/><path d="M330 238 H870 A 212 212 0 0 1 870 662 H330 A 212 212 0 0 1 330 238 Z"/><path d="M330 196 H870 A 254 254 0 0 1 870 704 H330 A 254 254 0 0 1 330 196 Z"/><path d="M330 154 H870 A 296 296 0 0 1 870 746 H330 A 296 296 0 0 1 330 154 Z"/><path d="M330 112 H870 A 338 338 0 0 1 870 788 H330 A 338 338 0 0 1 330 112 Z"/><path d="M330 70 H870 A 380 380 0 0 1 870 830 H330 A 380 380 0 0 1 330 70 Z"/><line x1="870" y1="620" x2="870" y2="830" stroke-width="14"/></g>
+<rect x="60" y="700" width="1080" height="140" rx="6" fill="#121212" fill-opacity="0.6"/>
+<text x="100" y="764" font-family="Inter, Arial, sans-serif" font-size="54" font-weight="800" fill="#FBF7EE" letter-spacing="-2">athletics</text>
+<text x="100" y="812" font-family="Inter, Arial, sans-serif" font-size="29" font-weight="600" fill="#FBF7EE" fill-opacity="0.8">Photo placeholder · real photo to come</text>
+</svg>

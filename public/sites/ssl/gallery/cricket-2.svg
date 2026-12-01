@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<rect width="1200" height="900" fill="#2D69FF"/>
+<g transform="rotate(-7 600 450) scale(1.22) translate(-110 -80)" color="#FFFFFF" fill="none" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="9" stroke-linejoin="round">
+    <ellipse cx="600" cy="450" rx="560" ry="420"/>
+    <ellipse cx="600" cy="450" rx="300" ry="240" stroke-dasharray="18 16"/>
+    <rect x="565" y="300" width="70" height="300" fill="currentColor" fill-opacity="0.12"/>
+    <line x1="545" y1="340" x2="655" y2="340"/><line x1="545" y1="560" x2="655" y2="560"/>
+    <line x1="560" y1="315" x2="640" y2="315"/><line x1="560" y1="585" x2="640" y2="585"/></g>
+<rect x="60" y="700" width="1080" height="140" rx="6" fill="#121212" fill-opacity="0.6"/>
+<text x="100" y="764" font-family="Inter, Arial, sans-serif" font-size="54" font-weight="800" fill="#FBF7EE" letter-spacing="-2">cricket</text>
+<text x="100" y="812" font-family="Inter, Arial, sans-serif" font-size="29" font-weight="600" fill="#FBF7EE" fill-opacity="0.8">Photo placeholder · real photo to come</text>
+</svg>
