@@ -309,7 +309,7 @@ export function ScoreConsole({ initial, manage }: { initial: Match; manage: bool
           <h2 className="ssl-display text-2xl">confirm the result</h2>
           {finishIssue ? <p className="mt-3 rounded-[3px] bg-court/25 px-3 py-2 text-sm font-semibold">{finishIssue}</p> : null}
           <p className="mt-2 text-sm text-ebony/70">
-            Places are filled in from the score. {m.stage === "final" ? "Places 1 to 3 earn points." : m.stage === "bronze" ? "The winner earns 3rd place points." : "The winner moves on."}
+            Places are filled in from the score. {m.stage === "final" ? (isMultiSide(fmt) ? "Places 1 to 3 earn points." : "Both finalists earn points: 1st and 2nd.") : m.stage === "bronze" ? "The winner earns 3rd place points." : "The winner moves on."}
           </p>
           <ul className="mt-4 grid gap-2">
             {sides

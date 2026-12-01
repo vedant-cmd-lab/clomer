@@ -30,25 +30,39 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
   const match = matches.find((m) => m.id === q.match) ?? null;
   const who = q.who ?? null; // a staff user id, or "system" for seed data and automatic changes
 
-  let mq = db.from("match_audit").select("id, at, match_id, sport_id, kind, note, actor, actor_name, before, after, reverted_at").order("at", { ascending: false }).order("id", { ascending: false }).limit(limit);
-  if (sport) mq = mq.eq("sport_id", sport.id);
-  if (match) mq = mq.eq("match_id", match.id);
-  if (who) mq = who === "system" ? mq.is("actor", null) : mq.eq("actor", who);
+  /* The demo's seeded history is dated during the event (January 2027), which can be later than today.
+     Changes up to now are read first, newest first, then anything dated in the future, so a change made
+     a minute ago is never buried under seed data. */
+  const now = new Date().toISOString();
+  const matchRows = (when: "past" | "future", n: number) => {
+    let q = db.from("match_audit").select("id, at, match_id, sport_id, kind, note, actor, actor_name, before, after, reverted_at").order("at", { ascending: false }).order("id", { ascending: false }).limit(n);
+    q = when === "past" ? q.lte("at", now) : q.gt("at", now);
+    if (sport) q = q.eq("sport_id", sport.id);
+    if (match) q = q.eq("match_id", match.id);
+    if (who) q = who === "system" ? q.is("actor", null) : q.eq("actor", who);
+    return q;
+  };
   let aq = db.from("admin_log").select("id, at, actor, actor_name, action, entity, entity_id, sport_id, summary, before, after").order("at", { ascending: false }).limit(limit);
   if (sport) aq = aq.eq("sport_id", sport.id);
   if (who) aq = who === "system" ? aq.is("actor", null) : aq.eq("actor", who);
 
-  const [m, a, people] = await Promise.all([mq, match ? Promise.resolve({ data: [], error: null }) : aq, db.from("staff").select("user_id, display_name, role").order("display_name")]);
-  if (m.error || a.error) throw new Error(`Audit log: ${(m.error ?? a.error)?.message}`);
+  const [past, future, a, people] = await Promise.all([
+    matchRows("past", limit),
+    matchRows("future", limit),
+    match ? Promise.resolve({ data: [], error: null }) : aq,
+    db.from("staff").select("user_id, display_name, role").order("display_name"),
+  ]);
+  if (past.error || future.error || a.error) throw new Error(`Audit log: ${(past.error ?? future.error ?? a.error)?.message}`);
 
   const byId = new Map(matches.map((x) => [x.id, x]));
-  const entries: Entry[] = [
-    ...((m.data ?? []) as MatchRow[]).map((r) => matchEntry(r, byId.get(r.match_id), look)),
+  const recent: Entry[] = [
+    ...((past.data ?? []) as MatchRow[]).map((r) => matchEntry(r, byId.get(r.match_id), look)),
     ...((a.data ?? []) as AdminRow[]).map((r) => adminEntry(r, look)),
-  ]
-    .sort((x, y) => y.at.localeCompare(x.at))
-    .slice(0, limit);
-  const more = (m.data?.length ?? 0) >= limit || (a.data?.length ?? 0) >= limit;
+  ].sort((x, y) => y.at.localeCompare(x.at));
+  const seeded = ((future.data ?? []) as MatchRow[]).map((r) => matchEntry(r, byId.get(r.match_id), look));
+  const all = [...recent, ...seeded];
+  const entries = all.slice(0, limit);
+  const more = all.length > limit || (past.data?.length ?? 0) >= limit || (future.data?.length ?? 0) >= limit || (a.data?.length ?? 0) >= limit;
 
   const href = (patch: Record<string, string | null>) => {
     const p = new URLSearchParams();
@@ -162,7 +176,8 @@ function matchTitle(m: Pick<Match, "category_id" | "label">, look: Lookup) {
 /* A match change: what it was before and after, in words. */
 function matchEntry(r: MatchRow, m: Match | undefined, look: Lookup): Entry {
   const changes: string[] = [];
-  const before = r.before ?? {};
+  /* the first entry of a match has nothing earlier to compare with: it starts from a scheduled, unscored match */
+  const before: Snapshot = r.before ?? { status: "scheduled", sides: [] };
   const after = r.after;
   if (m) {
     const fmt = look.category(m.category_id).format;
@@ -172,12 +187,12 @@ function matchEntry(r: MatchRow, m: Match | undefined, look: Lookup): Entry {
     };
     const line = (snap: Snapshot) => {
       const sides = snap.sides ?? [];
-      if (!sides.length) return "–";
+      if (!sides.length || sides.every((s) => !Object.keys(s.score ?? {}).length)) return "–";
       if (isMultiSide(fmt)) return `${sides.filter((s) => Object.keys(s.score ?? {}).length).length} of ${sides.length} marks`;
       return sides.map((s, i) => `${name(s.slot)} ${headline(fmt, s.score ?? {}, sides[1 - i]?.score, snap.status ?? "live")}`).join(" – ");
     };
     const b = line(before), a = line(after);
-    if (b !== a) changes.push(`Score: ${b} → ${a}`);
+    if (b !== a && a !== "–") changes.push(`Score: ${b} → ${a}`);
     if (isMultiSide(fmt) && r.kind === "score") changes.push("Times or marks entered");
     if (before.status !== after.status && after.status) changes.push(`Status: ${before.status ? STATUS_LABEL[before.status] : "–"} → ${STATUS_LABEL[after.status]}`);
     if ((before.period ?? null) !== (after.period ?? null) && r.kind !== "final") changes.push(`Period: ${before.period ?? "–"} → ${after.period ?? "–"}`);

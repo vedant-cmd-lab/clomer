@@ -24,7 +24,10 @@ Public: `/portal` (today), `/portal/live`, `/portal/schedule`, `/portal/standing
 `/portal/schools/[slug]`, `/portal/matches/[id]`, `/portal/announcements`.
 
 Staff: `/portal/login`, `/portal/admin` (role dashboard), `/portal/admin/matches/[id]` (scoring desk),
-`/portal/admin/schedule`, `/portal/admin/announcements`, `/portal/admin/settings`.
+`/portal/admin/schedule`, `/portal/admin/announcements`, `/portal/admin/settings`, `/portal/admin/audit`
+(organisers only).
+
+The standings rank by points (default) or medals (`?by=medals`): gold, silver, bronze, then points.
 
 ## Roles
 
@@ -47,6 +50,27 @@ and a stale version is rejected, so two scorers can't overwrite each other.
 tied to the match that decided it. `points_ledger` (a view) joins the two, so every point a school holds
 is one row that links to its result and match. Editing the points table changes the standings
 immediately. A correction (`reopen_match`) revokes a result with a reason and keeps it on record.
+
+## Winner logic and tests
+
+When a scorer taps "finish", `decideResult` in `src/lib/portal/format.ts` fills in the places from the
+score and flags anything the score alone can't settle: level scores, a sets match nobody has won yet,
+lanes without a time. Its tests (`format.test.ts`, one group per sport) run with `npm run test`, as part
+of `npm run check`, and in CI.
+
+## Audit log
+
+Every match change is in `score_events` with the full state after it. The `match_audit` view pairs
+each entry with the state before it. A reschedule stores its own before-state, since it can be the
+first entry. Announcement, settings and points-table changes go to `admin_log`. Both are listed,
+newest first, on `/portal/admin/audit`, with filters for sport, match and person. Seeded history is
+dated January 2027, so the page lists today's changes before it.
+
+## Schedule changes
+
+Moving, postponing or cancelling a match on `/portal/admin/schedule` suggests an announcement
+describing the change. The organiser or coordinator can edit it or untick it. `reschedule_match`
+posts it in the same transaction as the change.
 
 ## Realtime
 
