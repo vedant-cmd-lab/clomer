@@ -21,7 +21,7 @@ export default async function PortalLayout({ children }: { children: React.React
   const [dir, staff, edition] = await Promise.all([getDirectory(), getStaff(), getCurrentEdition()]);
   return (
     <html lang="en-IN" className={inter.variable}>
-      <body className="min-h-dvh">
+      <body className="flex min-h-dvh flex-col">
         <LiveProvider dir={dir}>
           <PortalHeader staff={staff} />
           {dir.demo ? (
@@ -37,7 +37,7 @@ export default async function PortalLayout({ children }: { children: React.React
               </Link>
             </p>
           ) : null}
-          <main className="mx-auto w-full max-w-[1320px] px-[clamp(16px,4vw,48px)] pt-6 pb-20">{children}</main>
+          <main className="mx-auto w-full max-w-[1320px] flex-1 px-[clamp(16px,4vw,48px)] pt-6 pb-20">{children}</main>
           <footer data-chrome className="bg-ebony px-[clamp(16px,4vw,48px)] py-8 text-paint print:hidden">
             <div className="mx-auto flex max-w-[1320px] flex-wrap items-end justify-between gap-6">
               <Link href="/" className="block w-28" aria-label="School Sports League home">

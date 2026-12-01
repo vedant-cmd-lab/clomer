@@ -8,6 +8,7 @@ import { Scoreboard } from "@/components/portal/Scoreboard";
 import { Timeline } from "@/components/portal/Timeline";
 import { Place, SectionHead } from "@/components/portal/ui";
 import { ResultCard } from "@/components/portal/ResultCard";
+import { canScore } from "@/lib/portal/permissions";
 
 type Params = Promise<{ id: string }>;
 
@@ -55,7 +56,7 @@ export default async function MatchPage({ params }: { params: Params }) {
         <div className="mt-6">
           <Scoreboard match={match} />
         </div>
-        {staff && staff.role !== "coach" ? (
+        {canScore(staff, match, dir) ? (
           <Link href={`/portal/admin/matches/${id}`} className="mt-5 inline-flex min-h-11 items-center rounded-[3px] bg-ebony px-4 text-sm font-bold lowercase text-paint">
             open in scoring desk →
           </Link>

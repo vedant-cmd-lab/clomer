@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 const LINKS = [
   { href: "/portal", label: "today" },
@@ -22,9 +23,19 @@ const LINKS = [
 export function NavLinks() {
   const path = usePathname();
   const active = (href: string) => (href === "/portal" ? path === href : path.startsWith(href));
+  /* On phones the menu scrolls sideways: bring the current page's link into view, and fade the
+     right edge so it's clear there is more. */
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const current = list.current?.querySelector<HTMLElement>("[aria-current=page]");
+    if (current && list.current && list.current.scrollWidth > list.current.clientWidth) {
+      list.current.scrollLeft = current.offsetLeft - list.current.clientWidth / 2 + current.offsetWidth / 2;
+    }
+  }, [path]);
   return (
-    <nav aria-label="Portal" className="border-t border-paint/20 bg-ebony">
-      <ul className="mx-auto flex max-w-[1320px] gap-1 overflow-x-auto px-[clamp(8px,3vw,40px)] [scrollbar-width:none]">
+    <nav aria-label="Portal" className="relative border-t border-paint/20 bg-ebony">
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-ebony to-transparent xl:hidden" />
+      <ul ref={list} className="mx-auto flex max-w-[1320px] gap-1 overflow-x-auto px-[clamp(8px,3vw,40px)] pr-10 [scrollbar-width:none] xl:pr-[clamp(8px,3vw,40px)]">
         {LINKS.map((l) => (
           <li key={l.href} className="shrink-0">
             <Link

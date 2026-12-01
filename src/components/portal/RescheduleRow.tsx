@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptSubmit } from "./useKeptSubmit";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { rescheduleMatch, type ActionResult } from "@/app/portal/admin/actions";
@@ -12,6 +13,7 @@ const input = "min-h-11 rounded-[3px] border-2 border-ebony/30 bg-paint px-2 fon
 
 export function RescheduleRow({ match, title, subject, courts }: { match: Match; title: string; subject: string; courts: { id: number; name: string }[] }) {
   const [state, action, pending] = useActionState<ActionResult | null, FormData>(rescheduleMatch, null);
+  const submit = useKeptSubmit(action);
   const d = new Date(match.scheduled_at);
   const from: Slot = {
     day: new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d),
@@ -30,7 +32,7 @@ export function RescheduleRow({ match, title, subject, courts }: { match: Match;
 
   return (
     <li className="rounded-md bg-paint p-3 ring-1 ring-ebony/10">
-      <form action={action} className="grid grid-cols-1 gap-3">
+      <form onSubmit={submit} className="grid grid-cols-1 gap-3">
         <input type="hidden" name="match" value={match.id} />
         <input type="hidden" name="version" value={match.version} />
         <div className="grid grid-cols-1 items-center gap-2 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto]">

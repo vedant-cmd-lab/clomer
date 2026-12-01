@@ -16,7 +16,7 @@ export default async function ScreenPage() {
   return (
     <>
       <RefreshOn topics={["standings"]} />
-      <ScreenBoard standings={top} rank={ranks(standings)} live={live} upcoming={upcoming} day={day} />
+      <ScreenBoard standings={top} rank={ranks(standings)} live={live} upcoming={upcoming} day={day} demo={dir.demo} />
     </>
   );
 }

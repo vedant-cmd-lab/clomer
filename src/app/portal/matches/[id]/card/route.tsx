@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { getDirectory, getMatch } from "@/lib/portal/data";
+import { getDirectory, getMatch, getPublicNames } from "@/lib/portal/data";
 import { crestFontSize, shieldSvg } from "@/lib/portal/crest";
 import type { School } from "@/lib/portal/types";
 import { detail, eventDay, dayName, fmtDistance, fmtTime, headline, isMultiSide, lookup, orderedSides, setsWon, STAGE_LABEL } from "@/lib/portal/format";
@@ -40,7 +40,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const [match, dir, [medium, heavy, logo]] = await Promise.all([getMatch(id), getDirectory(), assets]);
   if (!match || match.status !== "final") return new Response("Result cards are only made for finished matches.", { status: 404 });
 
-  const look = lookup(dir);
+  /* A card is made to be shared, so it names only athletes the public may see, even when a staff
+     member (who can see every name) downloads it. */
+  const shown = await getPublicNames(match.sides.flatMap((s) => (s.athlete_id ? [s.athlete_id] : [])));
+  const look = lookup({ ...dir, athletes: dir.athletes.filter((a) => shown.has(a.id)).map((a) => ({ ...a, display_name: shown.get(a.id) as string })) });
   const cat = look.category(match.category_id);
   const sport = look.sportOf(match.category_id);
   const day = eventDay(match.scheduled_at);
@@ -124,7 +127,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 40, fontSize: 26, fontWeight: 500 }}>
             <div style={{ display: "flex" }}>School Sports League 2027 · Bengaluru</div>
-            <div style={{ display: "flex", ...label, fontSize: 22, opacity: 0.75 }}>9 to 12 January</div>
+            {dir.demo ? (
+              <div style={{ display: "flex", ...label, fontSize: 22, background: C.lime, color: C.ebony, padding: "8px 14px", borderRadius: 6 }}>Demo data · invented</div>
+            ) : (
+              <div style={{ display: "flex", ...label, fontSize: 22, opacity: 0.75 }}>9 to 12 January</div>
+            )}
           </div>
         </div>
       </div>
@@ -136,7 +143,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         { name: "Inter", data: medium, weight: 500, style: "normal" },
         { name: "Inter", data: heavy, weight: 800, style: "normal" },
       ],
-      headers: { "Cache-Control": "public, max-age=300" },
+      /* not cached: names and results can change (public names switched off, a result corrected) */
+      headers: { "Cache-Control": "no-store" },
     },
   );
 }

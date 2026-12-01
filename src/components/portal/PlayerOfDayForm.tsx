@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptSubmit } from "./useKeptSubmit";
 import { useActionState, useState } from "react";
 import { setPlayerOfDay, type ActionResult } from "@/app/portal/admin/actions";
 
@@ -9,6 +10,7 @@ const field = "mt-1 block w-full rounded-[3px] border-2 border-ebony/30 bg-paint
 
 export function PlayerOfDayForm({ day, dayName, current, suggestions }: { day: number; dayName: string; current: Candidate | null; suggestions: Candidate[] }) {
   const [state, action, pending] = useActionState<ActionResult | null, FormData>(setPlayerOfDay, null);
+  const submit = useKeptSubmit(action);
   const [athlete, setAthlete] = useState(current?.id ?? "");
   const [reason, setReason] = useState(current?.reason ?? "");
   const choose = (c: Candidate) => {
@@ -18,7 +20,7 @@ export function PlayerOfDayForm({ day, dayName, current, suggestions }: { day: n
   const options = current && !suggestions.some((s) => s.id === current.id) ? [current, ...suggestions] : suggestions;
 
   return (
-    <form action={action} className="grid grid-cols-1 gap-3 rounded-md bg-paint p-4 ring-1 ring-ebony/10">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-3 rounded-md bg-paint p-4 ring-1 ring-ebony/10">
       <input type="hidden" name="day" value={day} />
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="ssl-display text-2xl">

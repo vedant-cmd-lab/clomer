@@ -152,17 +152,17 @@ describe("schedule-change announcements", () => {
   const from: Slot = { day: "2027-01-10", time: "09:30", court: 3, status: "scheduled" };
   const subject = "boys football semi-final 1";
   it("names the new court and time", () => {
-    expect(scheduleNotice(subject, from, { ...from, court: 4, time: "15:30" }, court)).toBe("Boys football semi-final 1 moved to Football turf B, starting 3:30 pm on Day 2.");
+    expect(scheduleNotice(subject, from, { ...from, court: 4, time: "15:30" }, court)).toBe("Boys football semi-final 1 moved to Football turf B, starting 15:30 on Day 2.");
   });
   it("says when only the time moves", () => {
-    expect(scheduleNotice(subject, from, { ...from, day: "2027-01-11", time: "12:00" }, court)).toBe("Boys football semi-final 1 now starts at 12:00 pm on Day 3, Football turf A.");
+    expect(scheduleNotice(subject, from, { ...from, day: "2027-01-11", time: "12:00" }, court)).toBe("Boys football semi-final 1 now starts at 12:00 on Day 3, Football turf A.");
   });
   it("postponements and cancellations", () => {
     expect(scheduleNotice(subject, from, { ...from, status: "postponed" }, court)).toMatch(/is postponed/);
     expect(scheduleNotice(subject, from, { ...from, status: "cancelled" }, court)).toBe("Boys football semi-final 1 is cancelled.");
   });
   it("a postponed match back on the schedule", () => {
-    expect(scheduleNotice(subject, { ...from, status: "postponed" }, { ...from, time: "17:00" }, court)).toBe("Boys football semi-final 1 is back on: 5:00 pm on Day 2, Football turf A.");
+    expect(scheduleNotice(subject, { ...from, status: "postponed" }, { ...from, time: "17:00" }, court)).toBe("Boys football semi-final 1 is back on: 17:00 on Day 2, Football turf A.");
   });
   it("nothing to announce when nothing changed", () => {
     expect(scheduleNotice(subject, from, from, court)).toBeNull();

@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptSubmit } from "./useKeptSubmit";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveRecap, type ActionResult } from "@/app/portal/admin/actions";
@@ -14,6 +15,7 @@ type Draft = { title: string; body: string; source: "template" | "ai" | "edited"
    unpublish. Generating calls the server route; the API key never comes near the browser. */
 export function RecapEditor({ day, dayName, hasResults, recap, aiReady }: { day: number; dayName: string; hasResults: boolean; recap: Recap | null; aiReady: boolean }) {
   const [state, action, pending] = useActionState<ActionResult | null, FormData>(saveRecap, null);
+  const submit = useKeptSubmit(action);
   const [draft, setDraft] = useState<Draft>(() => ({ title: recap?.title ?? "", body: recap?.body ?? "", source: recap?.source ?? "template", model: recap?.model ?? null, fresh: false }));
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export function RecapEditor({ day, dayName, hasResults, recap, aiReady }: { day:
   const published = recap?.status === "published";
 
   return (
-    <form action={action} className="grid grid-cols-1 gap-3 rounded-md bg-paint p-4 ring-1 ring-ebony/10 sm:p-5">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-3 rounded-md bg-paint p-4 ring-1 ring-ebony/10 sm:p-5">
       <input type="hidden" name="day" value={day} />
       <input type="hidden" name="source" value={draft.source} />
       <input type="hidden" name="model" value={draft.model ?? ""} />

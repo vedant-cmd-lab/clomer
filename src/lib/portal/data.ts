@@ -61,7 +61,10 @@ export async function getEvents(matchId: string): Promise<ScoreEvent[]> {
 
 export const getStandings = cache(async (): Promise<Standing[]> => {
   const db = await createClient();
-  const rows = must(await db.from("school_standings").select("school_id, points, firsts, seconds, thirds, last_scored_at"), "standings") as Standing[];
+  const [res, dir] = await Promise.all([db.from("school_standings").select("school_id, points, firsts, seconds, thirds, last_scored_at"), getDirectory()]);
+  /* alphabetical first, so schools level on everything always appear in the same order (the sort is stable) */
+  const name = new Map(dir.schools.map((s) => [s.id, s.name]));
+  const rows = (must(res, "standings") as Standing[]).sort((a, b) => (name.get(a.school_id) ?? "").localeCompare(name.get(b.school_id) ?? ""));
   return sortStandings(rows, "points");
 });
 

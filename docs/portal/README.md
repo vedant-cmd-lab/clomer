@@ -3,6 +3,57 @@
 A live portal for School Sports League 2027 at `/portal`, next to the cloned landing page at `/`.
 Supabase provides the database, staff sign-in and realtime updates.
 
+## Setup
+
+You need Node 24, a Supabase project and (to deploy) a Vercel project.
+
+1. **Install and check.** `npm ci`, then `npm run check` (lint, types, tests, build).
+2. **Environment.** Copy the variables below into `.env.local` for development and into the Vercel
+   project (Production and Preview) for deployment.
+
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+   PORTAL_DEMO_LOGIN=true          # one-click demo sign-in on /portal/login; leave unset for real use
+   PORTAL_DEMO_PASSWORD=...        # password of the seeded demo accounts; server-only, mark it sensitive
+   ANTHROPIC_API_KEY=...           # optional, server-only: lets an AI model write recap drafts
+   ```
+
+   The two `NEXT_PUBLIC_` values are public by design (row level security protects the data). The
+   others are only read on the server and never reach the browser.
+3. **Database.** Run every file in `supabase/migrations/` in name order (Supabase CLI: `supabase db push`,
+   or paste each into the SQL editor). They create the tables, access rules, write functions, views,
+   realtime broadcasts and the `gallery` storage bucket.
+4. **Demo data (optional).** In the SQL editor run `supabase/seed.sql`, then
+   `scripts/portal/demo-users.sql` with `__DEMO_PASSWORD__` replaced by your `PORTAL_DEMO_PASSWORD`, then
+   `supabase/seed-recaps.sql`. Running them again resets the demo (gallery uploads are not part of the
+   seed; remove them from the gallery desk first, so their files are deleted too).
+5. **Run.** `npm run dev` and open `http://localhost:3000/portal`. The landing page stays at `/`.
+6. **Deploy.** Vercel builds every push. Functions run in Mumbai (`bom1`). The portal branch gets a
+   preview URL; production follows `master`.
+
+## Demo accounts
+
+Seeded by `scripts/portal/demo-users.sql`. With `PORTAL_DEMO_LOGIN=true` the sign-in page shows a
+one-click button for each; otherwise sign in with the email and `PORTAL_DEMO_PASSWORD`.
+
+| Role | Email | Name | Scope |
+| --- | --- | --- | --- |
+| organiser | organiser@demo.ssl27.example | Anjali Rao | the whole event |
+| coordinator | coordinator@demo.ssl27.example | Farhan Siddiqui | football |
+| scorer | scorer@demo.ssl27.example | Deepa Nair | Basketball court 1 |
+| coach | coach@demo.ssl27.example | Rahul Menon | Yamuna Reed School |
+
+Real staff sign in with a 6-digit email code; nobody can sign up. To add someone, invite them in
+Supabase (Authentication → Users → Invite), then give them a role:
+
+```sql
+insert into public.staff (user_id, display_name, role, sport_id, court_id, school_id)
+select id, 'Full Name', 'scorer', null, (select id from public.courts where slug = 'basketball-court-1'), null
+  from auth.users where email = 'person@school.example';
+-- organiser: all scope columns null; coordinator: sport_id; scorer: court_id; coach: school_id
+```
+
 ## Layout
 
 | Path | What it is |
@@ -127,12 +178,23 @@ Every write goes through a database function (`update_score`, `set_match_status`
 policies, so nothing can be written any other way. Scoring sends the version the scorer last saw,
 and a stale version is rejected, so two scorers can't overwrite each other.
 
-## Points
+## Points configuration
 
-`points_rules` holds the points per place (placeholder: 10 / 6 / 3). `results` holds each final place,
-tied to the match that decided it. `points_ledger` (a view) joins the two, so every point a school holds
-is one row that links to its result and match. Editing the points table changes the standings
-immediately. A correction (`reopen_match`) revokes a result with a reason and keeps it on record.
+The Baton of Pride is decided by points per final place, held in `points_rules` (place → points). The
+placeholder is **10 for 1st, 6 for 2nd, 3 for 3rd**, and nothing below that. Organisers change it at
+`/portal/admin/settings` → points table (places 1 to 8; leave a place empty to award nothing). The change
+applies to every result already recorded, and the standings, ledgers and big screen update at once. Each
+change is in the audit log.
+
+Where points come from: a final place is recorded in `results` when a final, a bronze-medal match or a
+race final is finished, tied to that match. `points_ledger` (a view) joins each result to the current
+points table, so every point a school holds is one row linking to its result and match; each school
+page lists them. Ties in the table are split by golds, then silvers, then bronzes, then alphabetically.
+`/portal/standings?by=medals` ranks by golds, silvers, bronzes, then points.
+
+Corrections: an organiser or the sport's coordinator reopens a final result with a reason
+(`reopen_match`). Its points are revoked at once, the old result is kept on record (shown on the match
+page and in the audit log), and finishing the match again records the corrected places.
 
 ## Winner logic and tests
 
@@ -168,30 +230,45 @@ The public sees an athlete's name only when the `public_athlete_names` setting i
 school has confirmed consent (`athletes.consent_public`). Otherwise pages show the school. Organisers
 switch this off in settings. The demo data is invented, so names are on.
 
-## Environment variables
+## Not-found pages
 
-```
-NEXT_PUBLIC_SUPABASE_URL=https://mgkmuxpfjhrtyzxkfarp.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
-PORTAL_DEMO_LOGIN=true          # shows one-click demo sign-in; leave unset for real use
-PORTAL_DEMO_PASSWORD=...        # password of the seeded demo accounts, server-only
-ANTHROPIC_API_KEY=...           # optional, server-only: lets an AI model write recap drafts
-```
+Unknown `/portal/...` addresses, and links to a match, school, sport, court, recap or edition that
+doesn't exist, show the portal's own not-found page (with its menu and demo banner) and a 404 status.
+Any other unknown address shows `src/app/global-not-found.tsx` (enabled by `experimental.globalNotFound`
+in `next.config.ts`, needed because the landing page and portal have separate root layouts).
 
 ## Demo data
 
 The demo is frozen at day 3, 14:00: days 1 and 2 are final, five day-3 bronze matches are live, and day 4
-is scheduled. Statuses come from the data, not the clock. To reset it, run `supabase/seed.sql`, then
-`scripts/portal/demo-users.sql` with `__DEMO_PASSWORD__` replaced, then `supabase/seed-recaps.sql`, in the
-Supabase SQL editor. (To regenerate the recaps after changing the seed: load `seed.sql`, then
-`npx tsx --env-file=.env.local scripts/portal/generate-recaps.mts`.) Gallery uploads are not part of the
-seed; remove them from the gallery desk first.
+is scheduled. Statuses come from the data, not the clock. Every page, the big screen and every result
+card say the data is invented. To reset, follow step 4 of Setup. To regenerate the recaps after changing
+the seed generator: load `seed.sql`, then `npx tsx --env-file=.env.local scripts/portal/generate-recaps.mts`.
 
 ## Before real use
 
-- Turn off demo sign-in (unset `PORTAL_DEMO_LOGIN`) and delete the `@demo.ssl27.example` accounts.
+Accounts and sign-in
+- Unset `PORTAL_DEMO_LOGIN` and `PORTAL_DEMO_PASSWORD` in Vercel, and delete the four
+  `@demo.ssl27.example` users (Authentication → Users).
 - Email codes: in Supabase, Authentication → Email Templates → Magic Link, include `{{ .Token }}` so the
   email carries the 6-digit code. Set up custom SMTP; the built-in sender is rate limited.
 - Turn on leaked-password protection (Authentication → Settings).
-- Delete the sample edition and replace the gallery placeholders with real photos.
-- Load real schools and athletes with `consent_public` set only where the school has confirmed consent.
+- Add the real staff with their roles (see Demo accounts).
+
+Data
+- Replace the demo data: delete the seeded schools, athletes, matches, results, announcements, recaps,
+  player stats and photos, or start from a fresh project with only the migrations.
+- Load real schools, athletes and the schedule. Set `consent_public` only where the school has confirmed
+  consent; decide whether `public_athlete_names` starts on or off.
+- Set the points table (placeholder 10 / 6 / 3).
+- Delete the sample edition (`delete from public.editions where is_sample`), and replace the gallery
+  placeholders with real photos.
+- Remove the demo clock: `delete from public.settings where key in ('demo_now', 'demo_data')`, so the
+  portal uses the real time and the demo banners disappear.
+
+Content and checks
+- Decide on the AI recap writer: set `ANTHROPIC_API_KEY` to use it (drafts still need an organiser to
+  publish), or leave it unset for template recaps.
+- Free text (announcements, recap edits, correction reasons, photo captions) is published as typed:
+  staff should not put students' names in it while names are off.
+- Print the court QR codes from `/portal/admin/qr` once the courts are final.
+- Point a custom domain at the Vercel project, and add the landing page's link to `/portal` when ready.

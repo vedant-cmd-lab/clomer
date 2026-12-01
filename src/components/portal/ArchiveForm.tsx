@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptSubmit } from "./useKeptSubmit";
 import { useActionState, useState } from "react";
 import { archiveEdition, type ActionResult } from "@/app/portal/admin/actions";
 
@@ -9,11 +10,12 @@ const field = "mt-1 block w-full rounded-[3px] border-2 border-ebony/30 bg-paint
    scoring. It cannot be undone from the portal, so the organiser types the edition's slug. */
 export function ArchiveForm({ slug, name, unfinished }: { slug: string; name: string; unfinished: number }) {
   const [state, action, pending] = useActionState<ActionResult | null, FormData>(archiveEdition, null);
+  const submit = useKeptSubmit(action);
   /* controlled, so a refused attempt doesn't clear what the organiser typed */
   const [confirm, setConfirm] = useState("");
   const [anyway, setAnyway] = useState(false);
   return (
-    <form action={action} className="grid grid-cols-1 gap-3 rounded-md border-2 border-pen/40 bg-paint p-4">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-3 rounded-md border-2 border-pen/40 bg-paint p-4">
       <p className="text-ebony/80">
         When {name} is over, freeze it: its final standings, medal table and records go into the season archive, and no match can be scored, moved or corrected after that.
         {unfinished ? <b> {unfinished} {unfinished === 1 ? "match is" : "matches are"} not finished yet.</b> : " Every match is finished."}

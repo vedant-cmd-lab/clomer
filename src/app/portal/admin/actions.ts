@@ -79,11 +79,16 @@ export async function setPublicNames(form: FormData) {
 }
 
 export async function savePointsRules(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
-  const db = await createClient();
+  /* check every place before saving any, so a refused form changes nothing */
+  const values: (number | null)[] = [];
   for (let place = 1; place <= 8; place++) {
     const raw = String(form.get(`place-${place}`) ?? "").trim();
     if (raw !== "" && !/^\d{1,3}$/.test(raw)) return fail(`Points for place ${place} must be a whole number.`);
-    const { error } = await db.rpc("set_points_rule", { p_place: place, p_points: raw === "" ? null : Number(raw) });
+    values.push(raw === "" ? null : Number(raw));
+  }
+  const db = await createClient();
+  for (const [i, points] of values.entries()) {
+    const { error } = await db.rpc("set_points_rule", { p_place: i + 1, p_points: points });
     if (error) return fail(error.message);
   }
   refresh();

@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptSubmit } from "./useKeptSubmit";
 import { startTransition, useActionState, useRef, useState } from "react";
 import { addPhoto, removePhoto, type ActionResult } from "@/app/portal/admin/actions";
 import { getBrowserClient } from "@/lib/supabase/browser";
@@ -97,11 +98,12 @@ export function PhotoUpload({ sports }: { sports: Pick<Sport, "id" | "name">[] }
 
 export function RemovePhoto({ photo }: { photo: Pick<Photo, "id" | "caption"> }) {
   const [state, action, pending] = useActionState<ActionResult | null, FormData>(removePhoto, null);
+  const submit = useKeptSubmit(action);
   return (
     <form
-      action={action}
       onSubmit={(e) => {
-        if (!window.confirm(`Remove “${photo.caption}” from the gallery?`)) e.preventDefault();
+        if (window.confirm(`Remove “${photo.caption}” from the gallery?`)) submit(e);
+        else e.preventDefault();
       }}
     >
       <input type="hidden" name="id" value={photo.id} />

@@ -14,7 +14,7 @@ import { Crest } from "./Crest";
 const CYCLE_MS = 15_000;
 type Panel = "standings" | "live" | "next";
 
-export function ScreenBoard({ standings, rank, live, upcoming, day }: { standings: Standing[]; rank: Record<string, number>; live: Match[]; upcoming: Match[]; day: number }) {
+export function ScreenBoard({ standings, rank, live, upcoming, day, demo }: { standings: Standing[]; rank: Record<string, number>; live: Match[]; upcoming: Match[]; day: number; demo: boolean }) {
   const { updates, connected } = useLive();
   const router = useRouter();
   /* matches in play right now, including ones that started after the page loaded */
@@ -96,6 +96,8 @@ export function ScreenBoard({ standings, rank, live, upcoming, day }: { standing
           <span className="ssl-display border-l-2 border-paint/60 pl-[calc(var(--u)*2)] text-[calc(var(--u)*3.6)]">{title}</span>
         </div>
         <div className="flex items-center gap-[calc(var(--u)*2.4)]">
+          {/* the screen hides the portal's chrome, so it carries its own demo notice */}
+          {demo ? <span className="ssl-label whitespace-nowrap rounded-[3px] bg-lime px-[calc(var(--u)*1)] py-[calc(var(--u)*0.4)] text-[calc(var(--u)*1.2)] text-ebony">demo data · invented</span> : null}
           <span className="ssl-label text-[calc(var(--u)*1.4)] text-lime">{dayLabel(day)} · Bengaluru</span>
           <span className={`size-[calc(var(--u)*1.1)] rounded-full ${connected ? "bg-leaf live-dot" : "bg-court"}`} title={connected ? "Live updates on" : "Connecting"} />
           <button onClick={fullscreen} className="rounded-[3px] bg-paint/15 px-[calc(var(--u)*1.2)] py-[calc(var(--u)*0.5)] text-[calc(var(--u)*1.2)] font-bold lowercase hover:bg-paint/30">
