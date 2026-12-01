@@ -1011,7 +1011,7 @@ html.cover-on .lead-band{opacity:0}
    headings, buttons and the register bar come down a size so the page reads calmer on a small screen */
 @media (max-width:900px){
   .nav{padding:.55rem var(--gut)}
-  .nav .nav-entry{display:none}
+  .nav .nav-entry,.nav .nav-portal{display:none}
   .nav .wordmark{font-size:1.3rem}
   .nav-left{gap:.6rem}
   .nav-mu{padding-left:.6rem;border-left-width:1.5px;min-height:1.1rem}

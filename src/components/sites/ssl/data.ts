@@ -32,6 +32,7 @@ export const MENU_LINKS: { label: string; href: string }[] = [
   { label: "the home ground", href: "#ground" },
   { label: "the baton", href: "#baton" },
   { label: "the legacy", href: "#legacy" },
+  { label: "live portal", href: "/portal" },
   { label: "register now", href: ENTRY_URL },
   { label: "questions", href: FAQ_URL },
 ];

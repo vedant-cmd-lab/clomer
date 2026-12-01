@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- plain <img> keeps the source's object-fit crops and lets the motion layer transform them directly */
+import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import {
   asset,
@@ -69,6 +70,9 @@ function Header() {
           <button className="nav-link" id="menuBtn" aria-expanded="false" aria-controls="menu">
             menu
           </button>
+          <Link className="nav-link nav-portal" href="/portal">
+            portal
+          </Link>
           <a className="nav-link nav-entry" href={ENTRY_URL}>
             register now
           </a>
