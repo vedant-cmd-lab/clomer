@@ -1,0 +1,98 @@
+/* The portal's own stylesheet. It is loaded only by app/portal/layout.tsx, so the landing page's
+   ssl.css and the portal never affect each other. Colours and type follow the landing page's tokens. */
+@import "tailwindcss";
+
+@theme {
+  --color-clay: #2a3ed7;      /* primary blue */
+  --color-ebony: #121212;
+  --color-ebony-2: #1c1c1c;
+  --color-chalk: #eef0ea;
+  --color-paint: #fbf7ee;
+  --color-turf: #00804c;
+  --color-c1: #2d69ff;
+  --color-lime: #daf561;
+  --color-leaf: #74c365;
+  --color-pen: #e3263f;
+  --color-court: #db9347;
+  --color-pool: #0e74b5;
+  --font-sans: var(--font-inter), "Inter", Arial, sans-serif;
+  --ease-soft: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* The landing page's large lowercase headings. */
+@utility ssl-display {
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  text-transform: lowercase;
+  text-wrap: balance;
+}
+
+/* The landing page's small uppercase labels. */
+@utility ssl-label {
+  font-weight: 700;
+  font-size: 0.75rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+/* Painted court lines: the landing page's line weight. */
+@utility painted {
+  border-width: clamp(2px, 0.25vw, 3px);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-chalk text-ebony antialiased;
+    overflow-x: clip;
+    font-variant-numeric: tabular-nums;
+  }
+  ::selection {
+    @apply bg-c1 text-white;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-c1);
+    outline-offset: 2px;
+  }
+}
+
+/* The SSL logo, drawn from the landing page's SVG so it takes the current text colour. */
+.ssl-logo {
+  display: block;
+  aspect-ratio: 804.4 / 382.24;
+  background: currentColor;
+  -webkit-mask: url(/sites/ssl/assets/ssl-logo.svg) center / contain no-repeat;
+  mask: url(/sites/ssl/assets/ssl-logo.svg) center / contain no-repeat;
+}
+
+/* A score that has just changed flashes lime, then settles. */
+@keyframes score-flash {
+  from { background-color: var(--color-lime); color: var(--color-ebony); }
+}
+.score-flash {
+  animation: score-flash 1.2s var(--ease-out-quint);
+}
+
+@keyframes live-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.live-dot {
+  animation: live-dot 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .score-flash, .live-dot { animation: none; }
+}
+
+/* Full-width coloured bands inside the centred page: the band reaches both edges of the window,
+   its content stays aligned with the rest of the page. */
+@utility bleed {
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
+}

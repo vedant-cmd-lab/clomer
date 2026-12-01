@@ -1,0 +1,114 @@
+import "server-only";
+import { cache } from "react";
+import { createClient } from "@/lib/supabase/server";
+import type { Announcement, Athlete, Category, Court, Directory, LedgerRow, Match, School, ScoreEvent, Sport, Staff, Standing } from "./types";
+
+/* Server-side reads for the portal. Everything goes through the visitor's own Supabase session,
+   so row level security decides what they see (e.g. athletes' names). Each read is cached
+   for the length of one request. */
+
+const MATCH_COLUMNS =
+  "id, category_id, stage, label, court_id, scheduled_at, status, period, version, started_at, ended_at, winner_to, loser_to, updated_at, sides:match_sides(slot, school_id, athlete_id, score, place, is_winner)";
+
+function must<T>(res: { data: T | null; error: { message: string } | null }, what: string): T {
+  if (res.error) throw new Error(`Portal: could not load ${what}: ${res.error.message}`);
+  return res.data as T;
+}
+
+export const getDirectory = cache(async (): Promise<Directory> => {
+  const db = await createClient();
+  const [sports, schools, courts, categories, athletes, settings] = await Promise.all([
+    db.from("sports").select("id, slug, name, format, team, surface, on_surface, sort, rules").order("sort"),
+    db.from("schools").select("id, slug, name, short_name, city, colour").order("name"),
+    db.from("courts").select("id, slug, name, area, sport_id").order("id"),
+    db.from("categories").select("id, sport_id, gender, event, name, slug, format").order("id"),
+    db.from("athletes").select("id, school_id, sport_id, display_name, class"),
+    db.from("settings").select("key, value"),
+  ]);
+  const set = new Map((must(settings, "settings") as { key: string; value: unknown }[]).map((s) => [s.key, s.value]));
+  return {
+    sports: must(sports, "sports") as Sport[],
+    schools: must(schools, "schools") as School[],
+    courts: must(courts, "courts") as Court[],
+    categories: must(categories, "categories") as Category[],
+    athletes: must(athletes, "athletes") as Athlete[],
+    publicNames: set.get("public_athlete_names") === true,
+    demo: set.get("demo_data") === true,
+    demoNow: typeof set.get("demo_now") === "string" ? (set.get("demo_now") as string) : null,
+  };
+});
+
+export const getAllMatches = cache(async (): Promise<Match[]> => {
+  const db = await createClient();
+  const rows = must(await db.from("matches").select(MATCH_COLUMNS).order("scheduled_at").order("label"), "matches") as Match[];
+  rows.forEach((m) => m.sides.sort((a, b) => a.slot - b.slot));
+  return rows;
+});
+
+export async function getMatch(id: string): Promise<Match | null> {
+  if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+  return (await getAllMatches()).find((m) => m.id === id) ?? null;
+}
+
+export async function getEvents(matchId: string): Promise<ScoreEvent[]> {
+  const db = await createClient();
+  return must(
+    await db.from("score_events").select("id, kind, snapshot, note, created_at, reverted_at").eq("match_id", matchId).order("id", { ascending: false }).limit(60),
+    "score log",
+  ) as ScoreEvent[];
+}
+
+export const getStandings = cache(async (): Promise<Standing[]> => {
+  const db = await createClient();
+  const rows = must(await db.from("school_standings").select("school_id, points, firsts, seconds, thirds, last_scored_at"), "standings") as Standing[];
+  return rows.sort((a, b) => b.points - a.points || b.firsts - a.firsts || b.seconds - a.seconds || b.thirds - a.thirds);
+});
+
+/** Standing position, with ties sharing a rank. */
+export function ranks(rows: Standing[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  rows.forEach((r, i) => {
+    const prev = rows[i - 1];
+    const same = prev && prev.points === r.points && prev.firsts === r.firsts && prev.seconds === r.seconds && prev.thirds === r.thirds;
+    out[r.school_id] = same ? out[prev.school_id] : i + 1;
+  });
+  return out;
+}
+
+export const getLedger = cache(async (schoolId?: string): Promise<LedgerRow[]> => {
+  const db = await createClient();
+  let query = db.from("points_ledger").select("result_id, school_id, category_id, match_id, athlete_id, place, points, recorded_at").order("recorded_at", { ascending: false });
+  if (schoolId) query = query.eq("school_id", schoolId);
+  return must(await query, "points ledger") as LedgerRow[];
+});
+
+/** Results that were corrected: kept on record so every change to the points can be traced. */
+export async function getRevokedResults(filter: { schoolId?: string; matchId?: string }) {
+  const db = await createClient();
+  let query = db.from("results").select("id, category_id, match_id, place, school_id, recorded_at, revoked_at, revoke_reason").not("revoked_at", "is", null).order("revoked_at", { ascending: false });
+  if (filter.schoolId) query = query.eq("school_id", filter.schoolId);
+  if (filter.matchId) query = query.eq("match_id", filter.matchId);
+  return must(await query, "corrections") as { id: string; category_id: number; match_id: string; place: number; school_id: string; recorded_at: string; revoked_at: string; revoke_reason: string | null }[];
+}
+
+export const getPointsRules = cache(async () => {
+  const db = await createClient();
+  return must(await db.from("points_rules").select("place, points").order("place"), "points table") as { place: number; points: number }[];
+});
+
+export const getAnnouncements = cache(async (): Promise<Announcement[]> => {
+  const db = await createClient();
+  return must(
+    await db.from("announcements").select("id, title, body, priority, sport_id, pinned, published_at").order("pinned", { ascending: false }).order("published_at", { ascending: false }),
+    "announcements",
+  ) as Announcement[];
+});
+
+/** The signed-in staff member, or null for visitors and accounts without a staff role. */
+export const getStaff = cache(async (): Promise<Staff | null> => {
+  const db = await createClient();
+  const { data } = await db.auth.getUser();
+  if (!data.user) return null;
+  const { data: row } = await db.from("staff").select("user_id, display_name, role, sport_id, court_id, school_id").eq("user_id", data.user.id).maybeSingle();
+  return row ? ({ ...(row as Omit<Staff, "email">), email: data.user.email ?? null } as Staff) : null;
+});

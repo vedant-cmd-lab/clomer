@@ -1,0 +1,45 @@
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
+import Link from "next/link";
+import "./portal.css";
+import { getDirectory, getStaff } from "@/lib/portal/data";
+import { LiveProvider } from "@/components/portal/live";
+import { PortalHeader } from "@/components/portal/PortalHeader";
+
+/* The portal's own root layout (the landing page has another in app/(site)). Same Inter as the landing page. */
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
+
+export const metadata: Metadata = {
+  title: { default: "Live portal | School Sports League 2027", template: "%s | SSL’27 live portal" },
+  description: "Live scores, schedule, results and the Baton of Pride standings for School Sports League 2027, 9 to 12 January, Bengaluru.",
+  icons: { icon: "/sites/ssl/assets/favicon-32.png", apple: "/sites/ssl/assets/apple-touch-icon.png" },
+};
+
+export const viewport: Viewport = { themeColor: "#2A3ED7" };
+
+export default async function PortalLayout({ children }: { children: React.ReactNode }) {
+  const [dir, staff] = await Promise.all([getDirectory(), getStaff()]);
+  return (
+    <html lang="en-IN" className={inter.variable}>
+      <body className="min-h-dvh">
+        <LiveProvider dir={dir}>
+          <PortalHeader staff={staff} />
+          {dir.demo ? (
+            <p className="bg-lime px-[clamp(16px,4vw,48px)] py-1.5 text-center text-xs font-semibold text-ebony">
+              Demo data: every school, student and result here is invented. The event is shown as it would be on day 3 at 14:00.
+            </p>
+          ) : null}
+          <main className="mx-auto w-full max-w-[1320px] px-[clamp(16px,4vw,48px)] pt-6 pb-20">{children}</main>
+          <footer className="bg-ebony px-[clamp(16px,4vw,48px)] py-8 text-paint">
+            <div className="mx-auto flex max-w-[1320px] flex-wrap items-end justify-between gap-6">
+              <Link href="/" className="block w-28" aria-label="School Sports League home">
+                <span className="ssl-logo w-full" />
+              </Link>
+              <p className="ssl-label text-[0.7rem] opacity-70">9 to 12 January 2027 · Centre for Sports Excellence, Bengaluru</p>
+            </div>
+          </footer>
+        </LiveProvider>
+      </body>
+    </html>
+  );
+}

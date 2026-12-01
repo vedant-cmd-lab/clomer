@@ -1,0 +1,371 @@
+#!/usr/bin/env node
+/* Generates supabase/seed.sql: invented demo data for the SSL'27 portal.
+   Every school, student and result is fictional. Output is deterministic (fixed random seed),
+   so running this again gives the same file.
+
+   The event runs 9 to 12 January 2027. The demo is frozen at day 3, 14:00 IST:
+   days 1 and 2 are final, a few day 3 matches are live, day 4 is scheduled.
+   Activity on live matches and announcements is timestamped relative to when the seed runs,
+   so the portal shows them as "minutes ago" during a demo.
+
+   Usage: node scripts/portal/generate-seed.mjs  */
+import { writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+const OUT = join(dirname(fileURLToPath(import.meta.url)), "../../supabase/seed.sql");
+
+/* ------------------------------------------------------------ deterministic helpers */
+let state = 20270109;
+const rand = () => {
+  state |= 0; state = (state + 0x6d2b79f5) | 0;
+  let t = Math.imul(state ^ (state >>> 15), 1 | state);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const int = (a, b) => a + Math.floor(rand() * (b - a + 1));
+const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const uuid = () => { const h = () => Math.floor(rand() * 16).toString(16); const s = Array.from({ length: 32 }, h); s[12] = "4"; s[16] = "89ab"[Math.floor(rand() * 4)]; const j = s.join(""); return `${j.slice(0, 8)}-${j.slice(8, 12)}-${j.slice(12, 16)}-${j.slice(16, 20)}-${j.slice(20)}`; };
+const q = (v) => (v === null || v === undefined ? "null" : typeof v === "number" || typeof v === "boolean" ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
+const j = (v) => `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb`;
+const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/* Event days in IST. NOW is the frozen demo moment: day 3, 14:00. */
+const DAYS = { 1: "2027-01-09", 2: "2027-01-10", 3: "2027-01-11", 4: "2027-01-12" };
+const at = (day, hhmm) => new Date(`${DAYS[day]}T${hhmm}:00+05:30`);
+const NOW = at(3, "14:00");
+const ts = (d) => q(d.toISOString());
+const addMin = (d, m) => new Date(d.getTime() + m * 60000);
+
+/* ------------------------------------------------------------ reference data */
+const SPORTS = [
+  { id: 1, slug: "cricket", name: "Cricket", format: "runs_wickets", team: true, surface: "#2D69FF", on: "#FFFFFF", rules: { overs: 10, label: "T10, one innings each" } },
+  { id: 2, slug: "football", name: "Football", format: "goals", team: true, surface: "#00804C", on: "#FFFFFF", rules: { halves: 2, minutes: 20, label: "Two halves of 20 minutes, penalties if level" } },
+  { id: 3, slug: "basketball", name: "Basketball", format: "points", team: true, surface: "#DAF561", on: "#121212", rules: { quarters: 4, minutes: 8, label: "Four quarters of 8 minutes" } },
+  { id: 4, slug: "volleyball", name: "Volleyball", format: "sets", team: true, surface: "#2A3ED7", on: "#FFFFFF", rules: { best_of: 3, to: 25, decider_to: 15, label: "Best of 3 sets to 25, decider to 15" } },
+  { id: 5, slug: "badminton", name: "Badminton", format: "sets", team: false, surface: "#74C365", on: "#121212", rules: { best_of: 3, to: 21, label: "Singles, best of 3 games to 21" } },
+  { id: 6, slug: "tennis", name: "Tennis", format: "sets", team: false, surface: "#2D69FF", on: "#FFFFFF", rules: { best_of: 3, to: 6, unit: "games", label: "Singles, best of 3 sets" } },
+  { id: 7, slug: "table-tennis", name: "Table tennis", format: "sets", team: false, surface: "#00804C", on: "#FFFFFF", rules: { best_of: 5, to: 11, label: "Singles, best of 5 games to 11" } },
+  { id: 8, slug: "squash", name: "Squash", format: "sets", team: false, surface: "#DAF561", on: "#121212", rules: { best_of: 5, to: 11, label: "Singles, best of 5 games to 11" } },
+  { id: 9, slug: "athletics", name: "Athletics", format: "time", team: false, surface: "#2A3ED7", on: "#FFFFFF", rules: { label: "100m sprint and long jump" } },
+  { id: 10, slug: "swimming", name: "Swimming", format: "time", team: false, surface: "#74C365", on: "#121212", rules: { label: "50m freestyle" } },
+];
+const sportBy = Object.fromEntries(SPORTS.map((s) => [s.slug, s]));
+
+const COURTS = [
+  ["cricket-ground-1", "Cricket ground 1", "Cricket oval", "cricket"], ["cricket-ground-2", "Cricket ground 2", "Cricket oval", "cricket"],
+  ["football-turf-a", "Football turf A", "Football turf", "football"], ["football-turf-b", "Football turf B", "Football turf", "football"],
+  ["basketball-court-1", "Basketball court 1", "Indoor arena", "basketball"], ["basketball-court-2", "Basketball court 2", "Indoor arena", "basketball"],
+  ["volleyball-court-1", "Volleyball court 1", "Indoor arena", "volleyball"], ["volleyball-court-2", "Volleyball court 2", "Indoor arena", "volleyball"],
+  ["badminton-court-1", "Badminton court 1", "Badminton hall", "badminton"], ["badminton-court-2", "Badminton court 2", "Badminton hall", "badminton"],
+  ["badminton-court-3", "Badminton court 3", "Badminton hall", "badminton"], ["badminton-court-4", "Badminton court 4", "Badminton hall", "badminton"],
+  ["tennis-court-1", "Tennis court 1", "Tennis centre", "tennis"], ["tennis-court-2", "Tennis court 2", "Tennis centre", "tennis"],
+  ["table-1", "Table tennis table 1", "Table tennis hall", "table-tennis"], ["table-2", "Table tennis table 2", "Table tennis hall", "table-tennis"],
+  ["table-3", "Table tennis table 3", "Table tennis hall", "table-tennis"], ["table-4", "Table tennis table 4", "Table tennis hall", "table-tennis"],
+  ["squash-court-1", "Squash court 1", "Squash centre", "squash"], ["squash-court-2", "Squash court 2", "Squash centre", "squash"],
+  ["running-track", "Running track", "Athletics stadium", "athletics"], ["long-jump-pit", "Long jump pit", "Athletics stadium", "athletics"],
+  ["competition-pool", "Competition pool", "Aquatic centre", "swimming"],
+].map(([slug, name, area, sport], i) => ({ id: i + 1, slug, name, area, sport: sportBy[sport].id }));
+const courtsFor = (sport) => COURTS.filter((c) => c.sport === sportBy[sport].id);
+const court = (slug) => COURTS.find((c) => c.slug === slug);
+
+/* 50 invented schools. The names are deliberately whimsical so they read as fictional. */
+const SCHOOLS = [
+  ["Amaltas Valley School", "Pune"], ["Banyan Crest Academy", "Mysuru"], ["Chandrakiran Public School", "Jaipur"], ["Deodar Ridge School", "Dehradun"],
+  ["Ekamra Lake School", "Bhubaneswar"], ["Gulmohar Fields Academy", "Hyderabad"], ["Himgiri Pinewood School", "Shimla"], ["Indradhanush Vidya Niketan", "Lucknow"],
+  ["Jamun Grove School", "Bhopal"], ["Kadamba Shore Academy", "Mangaluru"], ["Lotus Tank School", "Chennai"], ["Malabar Monsoon School", "Kochi"],
+  ["Neem Courtyard School", "Ahmedabad"], ["Olive Terrace Academy", "Chandigarh"], ["Palash Hill School", "Ranchi"], ["Kalpavriksha Garden School", "Nagpur"],
+  ["Rangoli Heights School", "Indore"], ["Sahyadri Crest Academy", "Nashik"], ["Tamarind Square School", "Madurai"], ["Udaygiri Sunrise School", "Visakhapatnam"],
+  ["Vetiver Meadows School", "Coimbatore"], ["Western Ghats Trail School", "Belagavi"], ["Yamuna Reed School", "Agra"], ["Zanskar Peaks School", "Leh"],
+  ["Ashoka Blossom Academy", "Patna"], ["Brahmaputra Bend School", "Guwahati"], ["Champak Lane School", "Kolkata"], ["Lakeside Lantern School", "Bengaluru"],
+  ["Elephanta Tide School", "Mumbai"], ["Firefly Orchard School", "Shillong"], ["Godavari Delta Academy", "Rajahmundry"], ["Hornbill Ridge School", "Kohima"],
+  ["Ivory Gate Vidyalaya", "Thiruvananthapuram"], ["Jacaranda Avenue School", "Bengaluru"], ["Kingfisher Creek School", "Panaji"], ["Lantern Hill Academy", "Udaipur"],
+  ["Mango Monsoon School", "Ratnagiri"], ["Nilgiri Mist School", "Ooty"], ["Oriole Plains School", "Surat"], ["Peacock Meadow School", "Jodhpur"],
+  ["Rainbird Valley School", "Gangtok"], ["Saffron Dunes Academy", "Bikaner"], ["Teakwood Hollow School", "Jabalpur"], ["Umbrella Tree School", "Mysuru"],
+  ["Vermilion Bridge School", "Varanasi"], ["Wildflower Plateau School", "Mahabaleshwar"], ["Coral Cove School", "Puducherry"], ["Starfruit Grove Academy", "Thrissur"],
+  ["Kite Festival School", "Vadodara"], ["Monarch Hills School", "Dharwad"],
+];
+const COLOURS = ["#2A3ED7", "#00804C", "#E3263F", "#DB9347", "#0E74B5", "#74C365", "#7A3DB8", "#121212", "#C2185B", "#2D69FF"];
+const schools = SCHOOLS.map(([name, city], i) => {
+  const words = name.split(" ").filter((w) => !["School", "Academy", "Vidyalaya", "Public", "Niketan", "Vidya"].includes(w));
+  let short = words.map((w) => w[0]).join("").toUpperCase();
+  return { id: uuid(), name, city, slug: slugify(name), short, colour: COLOURS[i % COLOURS.length] };
+});
+// make short codes unique
+const seenShort = {};
+for (const s of schools) { seenShort[s.short] = (seenShort[s.short] || 0) + 1; if (seenShort[s.short] > 1) s.short = s.short + seenShort[s.short]; }
+
+const FIRST = {
+  boys: ["Aarav", "Vihaan", "Ishaan", "Kabir", "Arjun", "Reyansh", "Aditya", "Dhruv", "Krish", "Rohan", "Siddharth", "Yash", "Atharv", "Neel", "Pranav", "Rudra", "Tanmay", "Veer", "Advik", "Harsh", "Kiaan", "Manav", "Om", "Parth", "Samar", "Shaurya", "Tejas", "Vivaan", "Zubin", "Farhan", "Jasraj", "Lakshya", "Nikhil", "Ritvik", "Sahil", "Varun", "Ayaan", "Devansh", "Imran", "Karthik"],
+  girls: ["Aadhya", "Ananya", "Diya", "Ishita", "Kavya", "Myra", "Navya", "Saanvi", "Tara", "Zara", "Aarohi", "Anika", "Bhavya", "Charvi", "Gauri", "Hiya", "Jiya", "Kiara", "Mahika", "Nitya", "Pari", "Riya", "Sara", "Trisha", "Vanya", "Avni", "Eshana", "Ira", "Khushi", "Meher", "Nysa", "Prisha", "Rhea", "Shreya", "Tanvi", "Aisha", "Fatima", "Harleen", "Lavanya", "Sneha"],
+};
+const LAST = ["Sharma", "Iyer", "Reddy", "Nair", "Kulkarni", "Banerjee", "Singh", "Patel", "Menon", "Rao", "Joshi", "Chatterjee", "Pillai", "Deshpande", "Gill", "Bose", "Hegde", "Mishra", "Naidu", "Kapoor", "Das", "Shetty", "Verma", "Ghosh", "Kaur", "Pandey", "Sen", "Thakur", "Fernandes", "Qureshi", "Bhat", "Gupta", "Mathew", "Khan", "Rathore", "Saxena", "Dutta", "Agarwal", "Lal", "Sethi"];
+const usedNames = new Set();
+const personName = (gender) => { for (;;) { const n = `${pick(FIRST[gender])} ${pick(LAST)}`; if (!usedNames.has(n)) { usedNames.add(n); return n; } } };
+
+/* ------------------------------------------------------------ rows */
+const categories = [];
+const athletes = [];
+const matches = [];
+const events = []; // {match, kind, snapshot, note, at (Date) | rel (minutes before seed time)}
+const results = [];
+
+let catId = 0;
+const addCategory = (sport, gender, event) => {
+  const s = sportBy[sport];
+  const base = event ? `${s.name}, ${event}` : s.name;
+  const fmt = event === "long jump" ? "distance" : s.format;
+  const c = { id: ++catId, sport: s.id, sportSlug: sport, gender, event: event || null, name: `${base}, ${gender}`, slug: slugify(`${sport} ${event || ""} ${gender}`), format: fmt };
+  categories.push(c);
+  return c;
+};
+
+/* Spread school entries across categories so every school competes. */
+let entryPool = [];
+const nextSchools = (n) => {
+  const out = [];
+  while (out.length < n) {
+    if (!entryPool.length) entryPool = shuffle(schools);
+    const s = entryPool.shift();
+    if (!out.includes(s)) out.push(s); else entryPool.push(s);
+  }
+  return out;
+};
+const addAthlete = (school, sport, gender) => {
+  const a = { id: uuid(), school: school.id, sport: sportBy[sport].id, name: personName(gender), gender, cls: int(9, 12) };
+  athletes.push(a);
+  return a;
+};
+
+/* ------------------------------------------------------------ scores */
+const setScores = (rules, winnerSide) => {
+  // Returns [sidesA, sidesB] per-set points, with winnerSide (0 or 1) winning the match.
+  const need = Math.ceil(rules.best_of / 2);
+  const a = [], b = []; let wa = 0, wb = 0;
+  while (wa < need && wb < need) {
+    const setNo = a.length + 1, decider = setNo === rules.best_of;
+    const to = decider && rules.decider_to ? rules.decider_to : rules.to;
+    // the eventual winner takes most sets; the loser can take one
+    const loserTakes = (winnerSide === 0 ? wb : wa) < need - 1 && rand() < 0.35;
+    const setWinner = loserTakes ? 1 - winnerSide : winnerSide;
+    let w = to, l;
+    if (rules.unit === "games") { l = int(0, 4); if (rand() < 0.2) { w = 7; l = int(5, 6); } }
+    else { l = int(Math.max(0, to - 12), to - 2); if (rand() < 0.2) { l = to - 1; w = to + 1; } }
+    if (setWinner === 0) { a.push(w); b.push(l); wa++; } else { a.push(l); b.push(w); wb++; }
+  }
+  return [a, b];
+};
+/* Final score for a two-sided match; side index `win` wins. */
+const finalScores = (fmt, sport, win) => {
+  const s = sportBy[sport];
+  if (fmt === "goals") { let g = [int(0, 4), int(0, 4)]; if (g[0] === g[1]) { const p = [int(3, 5), int(2, 4)]; if (p[0] === p[1]) p[0]++; const pw = win === 0 ? p : [p[1], p[0]]; return [{ goals: g[0], pens: pw[0] }, { goals: g[1], pens: pw[1] }]; } if ((g[0] > g[1]) !== (win === 0)) g = [g[1], g[0]]; return [{ goals: g[0] }, { goals: g[1] }]; }
+  if (fmt === "points") { let p = [int(28, 64), int(28, 64)]; if (p[0] === p[1]) p[0] += 2; if ((p[0] > p[1]) !== (win === 0)) p = [p[1], p[0]]; return [{ points: p[0] }, { points: p[1] }]; }
+  if (fmt === "runs_wickets") return cricketInnings(win);
+  if (fmt === "sets") { const [a, b] = setScores(s.rules, win); return [{ sets: a }, { sets: b }]; }
+  throw new Error(fmt);
+};
+/* Cricket, T10: side 0 bats first. Side 0 wins by defending its total, side 1 by chasing it down. */
+function cricketInnings(win) {
+  const first = { runs: int(64, 128), wickets: int(3, 9), overs: "10.0" };
+  const second = win === 0
+    ? { runs: first.runs - int(4, 30), wickets: int(5, 9), overs: "10.0" }
+    : { runs: first.runs + int(1, 5), wickets: int(2, 7), overs: `${int(7, 9)}.${int(0, 5)}` };
+  return [first, second];
+}
+/* A partial, in-progress score for a live match. */
+const liveScores = (fmt, sport) => {
+  if (fmt === "goals") return { period: "2nd half", scores: [{ goals: 1 }, { goals: 1 }], steps: [[{ goals: 0 }, { goals: 0 }], [{ goals: 1 }, { goals: 0 }], [{ goals: 1 }, { goals: 1 }]] };
+  if (fmt === "points") return { period: "Q3", scores: [{ points: 34 }, { points: 31 }], steps: [[{ points: 12 }, { points: 9 }], [{ points: 21 }, { points: 22 }], [{ points: 30 }, { points: 29 }], [{ points: 34 }, { points: 31 }]] };
+  if (fmt === "runs_wickets") return { period: "Innings 2", scores: [{ runs: 96, wickets: 6, overs: "10.0" }, { runs: 58, wickets: 3, overs: "6.2" }], steps: [[{ runs: 41, wickets: 2, overs: "5.0" }, {}], [{ runs: 96, wickets: 6, overs: "10.0" }, {}], [{ runs: 96, wickets: 6, overs: "10.0" }, { runs: 22, wickets: 1, overs: "3.0" }], [{ runs: 96, wickets: 6, overs: "10.0" }, { runs: 58, wickets: 3, overs: "6.2" }]] };
+  if (fmt === "sets" && sport === "badminton") return { period: "Game 2", scores: [{ sets: [21, 14] }, { sets: [17, 11] }], steps: [[{ sets: [11] }, { sets: [8] }], [{ sets: [21] }, { sets: [17] }], [{ sets: [21, 6] }, { sets: [17, 6] }], [{ sets: [21, 14] }, { sets: [17, 11] }]] };
+  if (fmt === "sets") return { period: "Game 4", scores: [{ sets: [11, 9, 12, 5] }, { sets: [8, 11, 10, 7] }], steps: [[{ sets: [11] }, { sets: [8] }], [{ sets: [11, 9] }, { sets: [8, 11] }], [{ sets: [11, 9, 12] }, { sets: [8, 11, 10] }], [{ sets: [11, 9, 12, 5] }, { sets: [8, 11, 10, 7] }]] };
+  throw new Error(fmt);
+};
+const finalPeriod = (fmt, sc) => (fmt === "goals" ? (sc.some((x) => x.pens !== undefined) ? "Penalties" : "Full time") : fmt === "points" ? "Full time" : fmt === "runs_wickets" ? "Innings 2" : null);
+const zero = (fmt, n) => Array.from({ length: n }, () => ({}));
+
+/* ------------------------------------------------------------ match builders */
+const SLOT_MIN = { cricket: 120, football: 60, basketball: 60, volleyball: 60, badminton: 45, tennis: 90, "table-tennis": 40, squash: 45 };
+
+const addMatch = (cat, stage, label, courtObj, when, statusOverride) => {
+  const m = { id: uuid(), cat, stage, label, court: courtObj.id, at: when, status: statusOverride || (addMin(when, 0) < NOW ? "final" : "scheduled"), period: null, version: 0, started: null, ended: null, winner_to: null, winner_to_slot: null, loser_to: null, loser_to_slot: null, sides: [] };
+  matches.push(m);
+  return m;
+};
+const snapshotOf = (m, scores, status, period, places) => ({
+  status, period,
+  sides: m.sides.map((s, i) => ({ slot: s.slot, score: scores[i] || {}, place: places ? places[i] : null, is_winner: places ? places[i] === 1 : null })),
+});
+/* Plays a finished two-sided match: scores, places, events, and the winner/loser for later rounds. */
+const playTwoSided = (m, sport) => {
+  const win = rand() < 0.5 ? 0 : 1;
+  const sc = finalScores(m.cat.format, sport, win);
+  const places = win === 0 ? [1, 2] : [2, 1];
+  m.sides.forEach((s, i) => { s.score = sc[i]; s.place = places[i]; s.is_winner = places[i] === 1; });
+  const len = SLOT_MIN[sport] - 10;
+  m.status = "final"; m.started = m.at; m.ended = addMin(m.at, len); m.period = finalPeriod(m.cat.format, sc);
+  const half = sc.map((x) => halfway(x));
+  events.push({ match: m.id, kind: "start", snapshot: snapshotOf(m, zero(m.cat.format, 2), "live", null, null), at: m.at });
+  events.push({ match: m.id, kind: "score", snapshot: snapshotOf(m, half, "live", null, null), at: addMin(m.at, Math.round(len / 2)) });
+  events.push({ match: m.id, kind: "score", snapshot: snapshotOf(m, sc, "live", m.period, null), at: addMin(m.at, len - 1) });
+  events.push({ match: m.id, kind: "final", snapshot: snapshotOf(m, sc, "final", m.period, places), at: m.ended });
+  m.version = 4;
+  return { winner: m.sides[win], loser: m.sides[1 - win] };
+};
+const halfway = (x) => {
+  if (x.goals !== undefined) return { goals: Math.floor(x.goals / 2) };
+  if (x.points !== undefined) return { points: Math.floor(x.points / 2) };
+  if (x.runs !== undefined) return { runs: Math.floor(x.runs / 2), wickets: Math.floor(x.wickets / 2), overs: "5.0" };
+  if (x.sets) return { sets: x.sets.slice(0, 1) };
+  return {};
+};
+const addSides = (m, entrants) => { m.sides = entrants.map((e, i) => ({ slot: i + 1, school: e ? e.school : null, athlete: e ? e.athlete : null, score: {}, place: null, is_winner: null })); };
+
+/* Knockout of 8 for a team or racquet category. */
+const DAY3 = {
+  // [boys bronze, girls bronze] times on day 3, and court index; matches spanning 14:00 are live
+  cricket: [["09:00", 0], ["12:30", 0]], football: [["10:00", 0], ["13:30", 0]], basketball: [["13:40", 0], ["11:00", 1]],
+  volleyball: [["09:30", 0], ["15:00", 1]], badminton: [["10:30", 0], ["13:45", 1]], tennis: [["12:00", 0], ["15:30", 1]],
+  "table-tennis": [["13:50", 0], ["11:30", 2]], squash: [["16:00", 0], ["10:00", 1]],
+};
+const DAY4 = { cricket: ["09:00", "12:00"], football: ["10:00", "11:15"], basketball: ["14:00", "15:15"], volleyball: ["09:30", "10:45"], badminton: ["11:00", "11:50"], tennis: ["09:00", "11:00"], "table-tennis": ["13:00", "13:45"], squash: ["15:00", "15:50"] };
+
+const knockout = (sport) => {
+  const cs = courtsFor(sport), len = SLOT_MIN[sport];
+  const perGender = ["boys", "girls"].map((gender) => {
+    const cat = addCategory(sport, gender);
+    const entrants = nextSchools(8).map((school) => ({ school: school.id, athlete: sportBy[sport].team ? null : addAthlete(school, sport, gender).id }));
+    return { cat, gender, entrants };
+  });
+  // day 1 quarter-finals and day 2 semi-finals share the sport's courts, boys then girls
+  const qfPairs = [[0, 7], [3, 4], [2, 5], [1, 6]];
+  const slotTime = (day, k) => addMin(at(day, "08:30"), Math.floor(k / cs.length) * len);
+  let k1 = 0, k2 = 0;
+  for (const g of perGender) {
+    const qf = qfPairs.map(([a, b], i) => { const m = addMatch(g.cat, "quarterfinal", `Quarter-final ${i + 1}`, cs[k1 % cs.length], slotTime(1, k1)); k1++; addSides(m, [g.entrants[a], g.entrants[b]]); return m; });
+    const sf = [0, 1].map((i) => { const m = addMatch(g.cat, "semifinal", `Semi-final ${i + 1}`, cs[k2 % cs.length], slotTime(2, k2)); k2++; addSides(m, [null, null]); return m; });
+    const [bt, bc] = DAY3[sport][g.gender === "boys" ? 0 : 1];
+    const bronze = addMatch(g.cat, "bronze", "Bronze medal match", cs[bc % cs.length], at(3, bt), "scheduled");
+    addSides(bronze, [null, null]);
+    const fin = addMatch(g.cat, "final", "Final", cs[0], at(4, DAY4[sport][g.gender === "boys" ? 0 : 1]), "scheduled");
+    addSides(fin, [null, null]);
+    qf.forEach((m, i) => { m.winner_to = sf[Math.floor(i / 2)].id; m.winner_to_slot = (i % 2) + 1; });
+    sf.forEach((m, i) => { m.winner_to = fin.id; m.winner_to_slot = i + 1; m.loser_to = bronze.id; m.loser_to_slot = i + 1; });
+    // play it forward
+    const qfWin = qf.map((m) => playTwoSided(m, sport).winner);
+    sf.forEach((m, i) => { m.sides[0].school = qfWin[i * 2].school; m.sides[0].athlete = qfWin[i * 2].athlete; m.sides[1].school = qfWin[i * 2 + 1].school; m.sides[1].athlete = qfWin[i * 2 + 1].athlete; });
+    const sfRes = sf.map((m) => playTwoSided(m, sport));
+    sfRes.forEach((r, i) => {
+      fin.sides[i].school = r.winner.school; fin.sides[i].athlete = r.winner.athlete;
+      bronze.sides[i].school = r.loser.school; bronze.sides[i].athlete = r.loser.athlete;
+    });
+    // bronze: finished, live or still to come, depending on where it sits against 14:00 on day 3
+    const end = addMin(bronze.at, len - 10);
+    if (end <= NOW) {
+      const r = playTwoSided(bronze, sport);
+      results.push({ cat: g.cat, match: bronze.id, place: 3, school: r.winner.school, athlete: r.winner.athlete, at: bronze.ended });
+    } else if (bronze.at <= NOW) {
+      const live = liveScores(g.cat.format, sport);
+      bronze.status = "live"; bronze.period = live.period; bronze.started = "rel";
+      bronze.sides.forEach((s, i) => { s.score = live.scores[i]; });
+      const steps = live.steps.length;
+      events.push({ match: bronze.id, kind: "start", snapshot: snapshotOf(bronze, zero(g.cat.format, 2), "live", null, null), rel: (steps + 1) * 9 });
+      live.steps.forEach((st, i) => events.push({ match: bronze.id, kind: "score", snapshot: snapshotOf(bronze, st, "live", i === steps - 1 ? live.period : null, null), rel: (steps - i) * 9 - 6 }));
+      bronze.version = steps + 1;
+    }
+  }
+};
+
+/* Races and field events: heats then a final of 8, or a straight final. */
+const race = (sport, event, gender, opts) => {
+  const cat = addCategory(sport, gender, event);
+  const cs = court(opts.court);
+  const fmt = cat.format;
+  const perf = () => (fmt === "distance" ? { cm: int(opts.range[0], opts.range[1]) } : { time_ms: int(opts.range[0], opts.range[1]) * 10 });
+  const better = (a, b) => (fmt === "distance" ? b.cm - a.cm : a.time_ms - b.time_ms);
+  const run = (m, entrants) => {
+    addSides(m, entrants);
+    m.sides.forEach((s) => { s.score = perf(); });
+    const order = [...m.sides].sort((a, b) => better(a.score, b.score));
+    order.forEach((s, i) => { s.place = i + 1; s.is_winner = i === 0; });
+    m.status = "final"; m.started = m.at; m.ended = addMin(m.at, fmt === "distance" ? 75 : 6); m.period = null;
+    const places = m.sides.map((s) => s.place);
+    events.push({ match: m.id, kind: "start", snapshot: snapshotOf(m, zero(fmt, m.sides.length), "live", null, null), at: m.at });
+    events.push({ match: m.id, kind: "score", snapshot: snapshotOf(m, m.sides.map((s) => s.score), "live", null, null), at: addMin(m.ended, -1) });
+    events.push({ match: m.id, kind: "final", snapshot: snapshotOf(m, m.sides.map((s) => s.score), "final", null, places), at: m.ended });
+    m.version = 3;
+    return order;
+  };
+  const mk = (school) => ({ school: school.id, athlete: addAthlete(school, sport, gender).id });
+  let finalists;
+  if (opts.heats) {
+    const field = nextSchools(16).map(mk);
+    const heats = opts.heats.map((t, i) => { const m = addMatch(cat, "heat", `Heat ${i + 1}`, cs, at(opts.day, t)); return run(m, field.slice(i * 8, i * 8 + 8)); });
+    finalists = heats.flatMap((order) => order.slice(0, 4).map((s) => ({ school: s.school, athlete: s.athlete })));
+  } else finalists = nextSchools(8).map(mk);
+  const fin = addMatch(cat, "final", "Final", cs, at(opts.day, opts.final));
+  const order = run(fin, shuffle(finalists));
+  order.slice(0, 3).forEach((s, i) => results.push({ cat, match: fin.id, place: i + 1, school: s.school, athlete: s.athlete, at: fin.ended }));
+};
+
+/* ------------------------------------------------------------ build the competition */
+for (const sport of ["cricket", "football", "basketball", "volleyball", "badminton", "tennis", "table-tennis", "squash"]) knockout(sport);
+race("athletics", "100m", "boys", { court: "running-track", day: 1, heats: ["08:00", "08:15"], final: "16:00", range: [1120, 1280] });
+race("athletics", "100m", "girls", { court: "running-track", day: 1, heats: ["08:30", "08:45"], final: "16:20", range: [1240, 1420] });
+race("athletics", "long jump", "boys", { court: "long-jump-pit", day: 2, final: "09:00", range: [520, 640] });
+race("athletics", "long jump", "girls", { court: "long-jump-pit", day: 2, final: "11:00", range: [420, 540] });
+race("swimming", "50m freestyle", "boys", { court: "competition-pool", day: 2, heats: ["08:00", "08:15"], final: "16:00", range: [2550, 3000] });
+race("swimming", "50m freestyle", "girls", { court: "competition-pool", day: 2, heats: ["08:30", "08:45"], final: "16:20", range: [2800, 3300] });
+
+/* ------------------------------------------------------------ demo accounts' scope */
+const liveMatches = matches.filter((m) => m.status === "live");
+const footballLive = liveMatches.find((m) => m.cat.sportSlug === "football");
+const coachSchool = footballLive.sides[0].school;
+const scorerCourt = liveMatches.find((m) => m.cat.sportSlug === "basketball").court;
+
+/* ------------------------------------------------------------ SQL */
+const L = [];
+L.push(`-- Generated by scripts/portal/generate-seed.mjs. Do not edit by hand.`);
+L.push(`-- Demo data: every school, student and result below is invented.`);
+L.push(`begin;`);
+L.push(`truncate public.score_events, public.results, public.match_sides, public.matches, public.athletes, public.announcements, public.staff, public.categories, public.courts, public.sports, public.schools, public.points_rules, public.settings, public.editions restart identity cascade;`);
+L.push(`insert into public.editions (id, slug, name, city, starts_on, ends_on, is_current) values (1, 'ssl27', 'School Sports League 2027', 'Bengaluru', '2027-01-09', '2027-01-12', true);`);
+L.push(`insert into public.points_rules (edition_id, place, points) values (1, 1, 10), (1, 2, 6), (1, 3, 3);`);
+L.push(`insert into public.settings (key, value, description) values
+  ('public_athlete_names', 'true'::jsonb, 'Show athletes'' names on public pages. Names only appear for athletes whose school has confirmed consent. Turn off to show schools only.'),
+  ('demo_data', 'true'::jsonb, 'This edition is filled with invented demo data.'),
+  ('demo_now', ${j(NOW.toISOString())}, 'The moment the demo is frozen at: day 3, 14:00 IST.');`);
+L.push(`insert into public.sports (id, slug, name, format, team, surface, on_surface, sort, rules) values\n` + SPORTS.map((s, i) => `  (${s.id}, ${q(s.slug)}, ${q(s.name)}, ${q(s.format)}, ${s.team}, ${q(s.surface)}, ${q(s.on)}, ${i + 1}, ${j(s.rules)})`).join(",\n") + ";");
+L.push(`insert into public.courts (id, slug, name, area, sport_id) values\n` + COURTS.map((c) => `  (${c.id}, ${q(c.slug)}, ${q(c.name)}, ${q(c.area)}, ${c.sport})`).join(",\n") + ";");
+L.push(`insert into public.schools (id, slug, name, short_name, city, colour, is_fictional) values\n` + schools.map((s) => `  (${q(s.id)}, ${q(s.slug)}, ${q(s.name)}, ${q(s.short)}, ${q(s.city)}, ${q(s.colour)}, true)`).join(",\n") + ";");
+L.push(`insert into public.categories (id, edition_id, sport_id, gender, event, name, slug, format) values\n` + categories.map((c) => `  (${c.id}, 1, ${c.sport}, ${q(c.gender)}, ${q(c.event)}, ${q(c.name)}, ${q(c.slug)}, ${q(c.format)})`).join(",\n") + ";");
+L.push(`insert into public.athletes (id, school_id, sport_id, display_name, gender, class, consent_public, is_fictional) values\n` + athletes.map((a) => `  (${q(a.id)}, ${q(a.school)}, ${a.sport}, ${q(a.name)}, ${q(a.gender)}, ${a.cls}, true, true)`).join(",\n") + ";");
+const rel = (min) => `now() - interval '${min} minutes'`;
+L.push(`insert into public.matches (id, edition_id, category_id, stage, label, court_id, scheduled_at, status, period, version, started_at, ended_at) values\n` +
+  matches.map((m) => `  (${q(m.id)}, 1, ${m.cat.id}, ${q(m.stage)}, ${q(m.label)}, ${m.court}, ${ts(m.at)}, ${q(m.status)}, ${q(m.period)}, ${m.version}, ${m.started === "rel" ? rel(60) : m.started ? ts(m.started) : "null"}, ${m.ended ? ts(m.ended) : "null"})`).join(",\n") + ";");
+L.push(matches.filter((m) => m.winner_to || m.loser_to).map((m) => `update public.matches set winner_to = ${q(m.winner_to)}, winner_to_slot = ${q(m.winner_to_slot)}, loser_to = ${q(m.loser_to)}, loser_to_slot = ${q(m.loser_to_slot)} where id = ${q(m.id)};`).join("\n"));
+L.push(`insert into public.match_sides (match_id, slot, school_id, athlete_id, score, place, is_winner) values\n` +
+  matches.flatMap((m) => m.sides.map((s) => `  (${q(m.id)}, ${s.slot}, ${q(s.school)}, ${q(s.athlete)}, ${j(s.score || {})}, ${q(s.place)}, ${q(s.is_winner)})`)).join(",\n") + ";");
+L.push(`insert into public.score_events (match_id, kind, snapshot, created_at) values\n` +
+  events.map((e) => `  (${q(e.match)}, ${q(e.kind)}, ${j(e.snapshot)}, ${e.rel !== undefined ? rel(e.rel) : ts(e.at)})`).join(",\n") + ";");
+L.push(`insert into public.results (category_id, match_id, place, school_id, athlete_id, recorded_at) values\n` +
+  results.map((r) => `  (${r.cat.id}, ${q(r.match)}, ${r.place}, ${q(r.school)}, ${q(r.athlete)}, ${ts(r.at)})`).join(",\n") + ";");
+const ANN = [
+  ["Welcome to SSL'27", "Fifty schools, ten sports, four days. Results and live scores appear here as they happen. Every school, student and result in this demo is invented.", "info", null, true, 240],
+  ["Day 3: bronze medal matches today", "Bronze medal matches run all day across every venue. Finals are tomorrow, 12 January.", "important", null, true, 180],
+  ["Hydration breaks", "Drinking water is available at every court. Referees will call a short break at the end of each period when it is above 30°C.", "info", null, false, 150],
+  ["Cricket girls' bronze moved to ground 1", "The girls' bronze medal match starts at 12:30 on Cricket ground 1, not ground 2.", "important", "cricket", false, 100],
+  ["Pool closed 17:00 to 18:00", "The competition pool closes for cleaning between 17:00 and 18:00 today.", "info", "swimming", false, 45],
+];
+L.push(`insert into public.announcements (edition_id, title, body, priority, sport_id, pinned, published_at) values\n` +
+  ANN.map(([t, b, p, s, pin, min]) => `  (1, ${q(t)}, ${q(b)}, ${q(p)}, ${s ? sportBy[s].id : "null"}, ${pin}, ${rel(min)})`).join(",\n") + ";");
+L.push(`commit;`);
+L.push(`-- demo scope: coach school ${coachSchool}, scorer court ${scorerCourt}`);
+writeFileSync(OUT, L.join("\n\n") + "\n");
+
+/* summary for the console, and the ids the demo accounts need */
+const byStatus = matches.reduce((o, m) => ((o[m.status] = (o[m.status] || 0) + 1), o), {});
+console.log(JSON.stringify({ out: OUT, schools: schools.length, categories: categories.length, athletes: athletes.length, matches: matches.length, byStatus, events: events.length, results: results.length,
+  live: liveMatches.map((m) => `${m.cat.name} @ ${COURTS[m.court - 1].name}`), coachSchool: schools.find((s) => s.id === coachSchool).name, scorerCourt: COURTS[scorerCourt - 1].name,
+  schoolsWithoutEntry: schools.filter((s) => !matches.some((m) => m.sides.some((x) => x.school === s.id))).length }, null, 1));

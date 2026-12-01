@@ -1,0 +1,34 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getDirectory, getPointsRules, getStaff } from "@/lib/portal/data";
+import { setPublicNames } from "../actions";
+import { PointsRulesForm } from "@/components/portal/PointsRulesForm";
+import { SectionHead } from "@/components/portal/ui";
+
+export const metadata: Metadata = { title: "Settings" };
+
+export default async function SettingsDesk() {
+  const [staff, dir, rules] = await Promise.all([getStaff(), getDirectory(), getPointsRules()]);
+  if (staff?.role !== "organiser") redirect("/portal/admin");
+  return (
+    <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
+      <section>
+        <SectionHead title="athletes’ names" label="Privacy" />
+        <p className="text-ebony/80">
+          Public pages show athletes’ names only when this is on <b>and</b> the athlete’s school has confirmed consent. When it is off, the public sees schools only. Coaches always see their own
+          school’s athletes; organisers, coordinators and scorers see everyone they need to score.
+        </p>
+        <form action={setPublicNames} className="mt-5 flex items-center gap-4">
+          <input type="hidden" name="value" value={String(!dir.publicNames)} />
+          <span className={`rounded-[3px] px-3 py-2 font-bold ${dir.publicNames ? "bg-turf text-white" : "bg-ebony/10"}`}>{dir.publicNames ? "Names shown" : "Schools only"}</span>
+          <button className="min-h-11 rounded-[3px] bg-ebony px-4 font-bold lowercase text-paint hover:bg-clay">{dir.publicNames ? "hide names" : "show names"}</button>
+        </form>
+      </section>
+      <section>
+        <SectionHead title="points table" label="Baton of Pride" />
+        <p className="mb-5 text-ebony/80">Points for each final place in a category. Leave a place empty to award nothing. Standings and every school’s ledger update as soon as you save.</p>
+        <PointsRulesForm rules={rules} />
+      </section>
+    </div>
+  );
+}
