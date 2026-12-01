@@ -10,6 +10,10 @@ export default async function GalleryPage() {
   const [dir, photos] = await Promise.all([getDirectory(), getPhotos()]);
   const days = [...new Set(photos.map((p) => p.day))].sort((a, b) => (b ?? 0) - (a ?? 0));
   const placeholders = photos.length > 0 && photos.every((p) => p.is_placeholder);
+  const sportsOf = (d: number | null) =>
+    [...new Set(photos.filter((p) => p.day === d).map((p) => p.sport_id))].sort((a, b) => (dir.sports.find((s) => s.id === a)?.sort ?? 99) - (dir.sports.find((s) => s.id === b)?.sort ?? 99));
+  /* the first eight in page order are above the fold on any screen: load those straight away */
+  const first = new Set(days.flatMap((d) => sportsOf(d).flatMap((sid) => photos.filter((p) => p.day === d && p.sport_id === sid))).slice(0, 8).map((p) => p.id));
 
   return (
     <div className="grid grid-cols-1 gap-12">
@@ -30,7 +34,7 @@ export default async function GalleryPage() {
       {days.length ? (
         days.map((d) => {
           const ofDay = photos.filter((p) => p.day === d);
-          const sports = [...new Set(ofDay.map((p) => p.sport_id))].sort((a, b) => (dir.sports.find((s) => s.id === a)?.sort ?? 99) - (dir.sports.find((s) => s.id === b)?.sort ?? 99));
+          const sports = sportsOf(d);
           return (
             <section key={d ?? "venue"} id={d ? `day-${d}` : "venue"} className="scroll-mt-28">
               <SectionHead title={d ? dayLabel(d).toLowerCase() : "the venue"} label={`${ofDay.length} ${ofDay.length === 1 ? "photo" : "photos"}`} />
@@ -48,7 +52,7 @@ export default async function GalleryPage() {
                       ) : null}
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {items.map((p) => (
-                          <PhotoTile key={p.id} photo={p} />
+                          <PhotoTile key={p.id} photo={p} priority={first.has(p.id)} />
                         ))}
                       </div>
                     </div>

@@ -23,10 +23,10 @@ export default async function GalleryDeskPage() {
       <section className="min-w-0">
         <SectionHead title="in the gallery" label={`${photos.length} photos`} action={<TextLink href="/portal/gallery">public page</TextLink>} />
         <ul className="grid grid-cols-1 gap-3">
-          {sorted.map((p) => (
+          {sorted.map((p, i) => (
             <li key={p.id} className="grid grid-cols-[96px_minmax(0,1fr)] gap-3 rounded-md bg-paint p-2 ring-1 ring-ebony/10 sm:grid-cols-[120px_minmax(0,1fr)_auto] sm:items-center">
               {/* eslint-disable-next-line @next/next/no-img-element -- uploads come from Supabase Storage and placeholders are SVG */}
-              <img src={p.url} alt={p.alt} loading="lazy" className="aspect-[4/3] w-full rounded-[3px] object-cover" />
+              <img src={p.url} alt={p.alt} width={1200} height={900} loading={i < 6 ? "eager" : "lazy"} decoding="async" className="aspect-[4/3] h-auto w-full rounded-[3px] object-cover" />
               <div className="min-w-0">
                 <p className="truncate font-semibold">{p.caption}</p>
                 <p className="text-sm text-ebony/60">

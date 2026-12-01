@@ -76,7 +76,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
           ))}
           {school ? (
             <Link className={chip(true)} href={href({ school: null })}>
-              {school.short_name} ✕
+              {school.name} ✕
             </Link>
           ) : null}
         </div>

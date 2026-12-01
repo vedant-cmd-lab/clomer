@@ -1,11 +1,14 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { DEMO_COOKIE, demoEnabled, demoToken, demoUnlocked, passcodeMatches } from "@/lib/portal/demo-gate";
 import { createClient } from "@/lib/supabase/server";
 
 /* Staff sign-in. Real use: a one-time code sent by email (only existing staff accounts can sign in).
-   Live demos: one-click sign-in to the seeded demo accounts, only when PORTAL_DEMO_LOGIN is "true".
-   The demo password lives in PORTAL_DEMO_PASSWORD on the server and is never sent to the browser. */
+   Live demos: one-click sign-in to the seeded demo accounts, only when PORTAL_DEMO_LOGIN is "true",
+   and only on a device that has entered PORTAL_DEMO_PASSCODE. The demo password and passcode live on
+   the server and are never sent to the browser. */
 
 export type AuthState = { step: "email" | "code"; email?: string; error?: string; message?: string };
 
@@ -44,8 +47,27 @@ export async function verifyCode(_prev: AuthState, form: FormData): Promise<Auth
   redirect(safeNext(form.get("next")));
 }
 
+const loginUrl = (next: FormDataEntryValue | null, extra = "") => {
+  const n = typeof next === "string" && next.startsWith("/portal/") ? `next=${encodeURIComponent(next)}` : "";
+  const q = [n, extra].filter(Boolean).join("&");
+  return `/portal/login${q ? `?${q}` : ""}`;
+};
+
+/** Unlocks the demo buttons on this device for a year, if the passcode is right. */
+export async function unlockDemo(form: FormData) {
+  if (!demoEnabled()) redirect(loginUrl(form.get("next")));
+  const given = String(form.get("passcode") ?? "").trim();
+  if (!passcodeMatches(given)) {
+    await new Promise((r) => setTimeout(r, 800)); // slows down guessing
+    redirect(loginUrl(form.get("next"), "demo=wrong"));
+  }
+  (await cookies()).set(DEMO_COOKIE, demoToken(given), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/portal", maxAge: 60 * 60 * 24 * 365 });
+  redirect(loginUrl(form.get("next")));
+}
+
 export async function demoSignIn(form: FormData) {
-  if (process.env.PORTAL_DEMO_LOGIN !== "true" || !process.env.PORTAL_DEMO_PASSWORD) redirect("/portal/login?error=demo-off");
+  /* checked here too, so the buttons can't be used by posting to this action directly */
+  if (!(await demoUnlocked())) redirect(loginUrl(form.get("next"), "demo=locked"));
   const role = String(form.get("role")) as DemoRole;
   const email = DEMO_ACCOUNTS[role];
   if (!email) redirect("/portal/login");

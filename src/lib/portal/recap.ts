@@ -181,6 +181,7 @@ export function templateRecap(f: RecapFacts): { title: string; body: string } {
 
   let opener = `${f.matchesPlayed} matches finished on day ${f.day} (${f.date})`;
   if (f.titlesDecided) opener += `, and ${f.titlesDecided} ${f.titlesDecided === 1 ? "title was" : "titles were"} decided, with ${f.medalsDecided} medals handed out`;
+  else if (f.medalsDecided) opener += `, and ${f.medalsDecided} bronze ${f.medalsDecided === 1 ? "medal was" : "medals were"} won`;
   opener += ".";
   if (leader) {
     opener += shared

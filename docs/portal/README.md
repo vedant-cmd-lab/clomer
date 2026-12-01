@@ -16,6 +16,7 @@ You need Node 24, a Supabase project and (to deploy) a Vercel project.
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
    PORTAL_DEMO_LOGIN=true          # one-click demo sign-in on /portal/login; leave unset for real use
    PORTAL_DEMO_PASSWORD=...        # password of the seeded demo accounts; server-only, mark it sensitive
+   PORTAL_DEMO_PASSCODE=...        # passcode that unlocks the demo sign-in buttons on a device; server-only
    ANTHROPIC_API_KEY=...           # optional, server-only: lets an AI model write recap drafts
    ```
 
@@ -34,15 +35,23 @@ You need Node 24, a Supabase project and (to deploy) a Vercel project.
 
 ## Demo accounts
 
-Seeded by `scripts/portal/demo-users.sql`. With `PORTAL_DEMO_LOGIN=true` the sign-in page shows a
-one-click button for each; otherwise sign in with the email and `PORTAL_DEMO_PASSWORD`.
+Seeded by `scripts/portal/demo-users.sql`. The sign-in page offers a one-click button for each only
+when `PORTAL_DEMO_LOGIN=true` and both `PORTAL_DEMO_PASSWORD` and `PORTAL_DEMO_PASSCODE` are set, and
+only on a device that has entered the passcode. The device then keeps an httpOnly cookie for a year
+(an HMAC of the passcode, never the passcode itself). Changing `PORTAL_DEMO_PASSCODE` locks every device
+out of the demo buttons; anyone already signed in as a demo account stays signed in until they sign out,
+so also change `PORTAL_DEMO_PASSWORD` (and re-run `demo-users.sql`) to end those sessions. Public pages
+never ask for the passcode.
 
 | Role | Email | Name | Scope |
 | --- | --- | --- | --- |
 | organiser | organiser@demo.ssl27.example | Anjali Rao | the whole event |
 | coordinator | coordinator@demo.ssl27.example | Farhan Siddiqui | football |
 | scorer | scorer@demo.ssl27.example | Deepa Nair | Basketball court 1 |
-| coach | coach@demo.ssl27.example | Rahul Menon | Yamuna Reed School |
+| coach | coach@demo.ssl27.example | Rahul Menon | Saffron Dunes Academy |
+
+In the demo, the scorer's court (Basketball court 1) has the boys' basketball final live, and the
+coach's school is playing the live girls' football final.
 
 Real staff sign in with a 6-digit email code; nobody can sign up. To add someone, invite them in
 Supabase (Authentication → Users → Invite), then give them a role:
@@ -117,7 +126,9 @@ the best from archived editions. Names follow the public-names setting.
 ## Gallery
 
 `/portal/gallery` groups photos by day and sport. The seed has placeholder artwork only
-(`/portal/gallery/placeholder/[sport]`, the sport's colours and court lines, no people). Organisers upload
+(static SVGs in `public/sites/ssl/gallery`, drawn by `scripts/portal/generate-placeholders.mjs`: each
+sport's own court, pitch, track or pool markings in its colours, three framings each, no people). The
+first eight photos load at once; the rest load as the visitor scrolls. Organisers upload
 JPEG, PNG or WebP files (up to 8 MB) on `/portal/admin/gallery`; the file goes from the browser to the
 `gallery` storage bucket (organisers only), then `add_photo` records it. It refuses a photo unless the
 organiser confirms no student can be identified, or that consent is on file. Removing a photo deletes its
@@ -148,8 +159,10 @@ that add up to each team's score; in the demo these come from the seed, as the s
 team scores only), and fastest times and best marks from the results. Organisers pick a player of the
 day at `/portal/admin/player-of-the-day`. All of it follows the public-names setting.
 
-Crests: each school gets a shield in its colour with its initials, drawn in code
-(`src/components/portal/Crest.tsx`, `src/lib/portal/crest.ts`).
+Crests: each school gets a shield in its colour with two initials (the first letters of its name's first
+two words), drawn in code (`src/components/portal/Crest.tsx`, `src/lib/portal/crest.ts`). Two schools
+can share initials (Mango Monsoon and Malabar Monsoon are both MM); their colours differ, and wherever a
+school is named in text the full name is used. The crest never shows digits.
 
 The coach's desk (`/portal/admin` for coaches) shows the next two hours, today's timeline with court and
 opponent for every team and athlete, results so far, rank and squads.
@@ -239,15 +252,17 @@ in `next.config.ts`, needed because the landing page and portal have separate ro
 
 ## Demo data
 
-The demo is frozen at day 3, 14:00: days 1 and 2 are final, five day-3 bronze matches are live, and day 4
-is scheduled. Statuses come from the data, not the clock. Every page, the big screen and every result
+The demo is frozen at day 4, 14:45: days 1 to 3 are final, 13 of the 16 finals are decided, three are
+live (boys' basketball, girls' football, girls' table tennis) and three are still to come (squash boys
+and girls, girls' basketball). 35 of the 50 schools have points. Recaps and players of the day cover days
+1 to 3. Statuses come from the data, not the clock. Every page, the big screen and every result
 card say the data is invented. To reset, follow step 4 of Setup. To regenerate the recaps after changing
 the seed generator: load `seed.sql`, then `npx tsx --env-file=.env.local scripts/portal/generate-recaps.mts`.
 
 ## Before real use
 
 Accounts and sign-in
-- Unset `PORTAL_DEMO_LOGIN` and `PORTAL_DEMO_PASSWORD` in Vercel, and delete the four
+- Unset `PORTAL_DEMO_LOGIN`, `PORTAL_DEMO_PASSWORD` and `PORTAL_DEMO_PASSCODE` in Vercel, and delete the four
   `@demo.ssl27.example` users (Authentication → Users).
 - Email codes: in Supabase, Authentication → Email Templates → Magic Link, include `{{ .Token }}` so the
   email carries the 6-digit code. Set up custom SMTP; the built-in sender is rate limited.

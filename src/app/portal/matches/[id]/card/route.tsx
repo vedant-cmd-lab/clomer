@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { getDirectory, getMatch, getPublicNames } from "@/lib/portal/data";
-import { crestFontSize, shieldSvg } from "@/lib/portal/crest";
+import { crestFontSize, crestInitials, shieldSvg } from "@/lib/portal/crest";
 import type { School } from "@/lib/portal/types";
 import { detail, eventDay, dayName, fmtDistance, fmtTime, headline, isMultiSide, lookup, orderedSides, setsWon, STAGE_LABEL } from "@/lib/portal/format";
 
@@ -27,8 +27,8 @@ function crest(school: School | undefined, size: number) {
     <div style={{ display: "flex", position: "relative", width: size, height: size * 1.15 }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain img */}
       <img src={src} width={size} height={size * 1.15} alt="" />
-      <div style={{ position: "absolute", top: 0, left: 0, width: size, height: size * 1.06, display: "flex", alignItems: "center", justifyContent: "center", color: C.paint, fontWeight: 800, fontSize: (crestFontSize(school.short_name) / 40) * size, letterSpacing: "-0.02em" }}>
-        {school.short_name}
+      <div style={{ position: "absolute", top: 0, left: 0, width: size, height: size * 1.06, display: "flex", alignItems: "center", justifyContent: "center", color: C.paint, fontWeight: 800, fontSize: (crestFontSize(crestInitials(school.short_name)) / 40) * size, letterSpacing: "-0.02em" }}>
+        {crestInitials(school.short_name)}
       </div>
     </div>
   );

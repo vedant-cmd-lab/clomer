@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<rect width="1200" height="900" fill="#2A3ED7"/>
+<g transform="" color="#FFFFFF" fill="none" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="9" stroke-linejoin="round">
+    <rect x="150" y="200" width="900" height="500"/>
+    <line x1="600" y1="170" x2="600" y2="730" stroke-width="22"/>
+    <line x1="450" y1="200" x2="450" y2="700"/><line x1="750" y1="200" x2="750" y2="700"/>
+    <circle cx="600" cy="170" r="10" fill="currentColor"/><circle cx="600" cy="730" r="10" fill="currentColor"/></g>
+<rect x="60" y="700" width="1080" height="140" rx="6" fill="#121212" fill-opacity="0.6"/>
+<text x="100" y="764" font-family="Inter, Arial, sans-serif" font-size="54" font-weight="800" fill="#FBF7EE" letter-spacing="-2">volleyball</text>
+<text x="100" y="812" font-family="Inter, Arial, sans-serif" font-size="29" font-weight="600" fill="#FBF7EE" fill-opacity="0.8">Photo placeholder · real photo to come</text>
+</svg>

@@ -120,7 +120,7 @@ export function ScoreConsole({ initial, manage }: { initial: Match; manage: bool
           </div>
           {m.period !== "Innings 2" ? (
             <button className={btn.light} disabled={busy || !inPlay} onClick={() => score({ [b.slot]: { runs: 0, wickets: 0, overs: "0.0" } }, "Innings 2")}>
-              end innings 1 → {look.sideName(b).school?.short_name} to bat
+              end innings 1 → {look.sideName(b).school?.name} to bat
             </button>
           ) : null}
         </div>

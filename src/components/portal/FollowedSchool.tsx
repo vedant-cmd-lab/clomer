@@ -68,7 +68,7 @@ export function FollowedSchool({ school, schools, matches, standing, rank }: { s
             {first.map((m) => (
               <MatchCard key={m.id} match={m} compact showDay />
             ))}
-            {!first.length ? <Empty>No more matches for {school.short_name}.</Empty> : null}
+            {!first.length ? <Empty>No more matches for {school.name}.</Empty> : null}
           </div>
         </div>
         <div>

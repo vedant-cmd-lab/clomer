@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import Link from "next/link";
 import "./portal.css";
 import { getCurrentEdition, getDirectory, getStaff } from "@/lib/portal/data";
+import { clock, eventDay } from "@/lib/portal/format";
 import { LiveProvider } from "@/components/portal/live";
 import { PortalHeader } from "@/components/portal/PortalHeader";
 
@@ -26,7 +27,8 @@ export default async function PortalLayout({ children }: { children: React.React
           <PortalHeader staff={staff} />
           {dir.demo ? (
             <p data-chrome className="bg-lime px-[clamp(16px,4vw,48px)] py-1.5 text-center text-xs font-semibold text-ebony print:hidden">
-              Demo data: every school, student and result here is invented. The event is shown as it would be on day 3 at 14:00.
+              Demo data: every school, student and result here is invented.{" "}
+              {dir.demoNow ? `The event is shown as it would be on day ${eventDay(dir.demoNow)} at ${clock(dir.demoNow)}.` : null}
             </p>
           ) : null}
           {edition?.status === "archived" ? (

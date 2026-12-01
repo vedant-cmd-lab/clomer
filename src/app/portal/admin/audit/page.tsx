@@ -183,7 +183,7 @@ function matchEntry(r: MatchRow, m: Match | undefined, look: Lookup): Entry {
     const fmt = look.category(m.category_id).format;
     const name = (slot: number) => {
       const s = m.sides.find((x) => x.slot === slot);
-      return s ? (look.sideName(s).school?.short_name ?? `#${slot}`) : `#${slot}`;
+      return s ? (look.sideName(s).primary ?? `#${slot}`) : `#${slot}`;
     };
     const line = (snap: Snapshot) => {
       const sides = snap.sides ?? [];

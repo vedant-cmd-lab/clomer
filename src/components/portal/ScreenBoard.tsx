@@ -213,7 +213,7 @@ function NextPanel({ matches }: { matches: Match[] }) {
       {matches.map((m) => {
         const cat = look.category(m.category_id);
         const sport = look.sportOf(m.category_id);
-        const names = m.sides.filter((s) => s.school_id).map((s) => look.sideName(s).school?.short_name ?? "");
+        const names = m.sides.filter((s) => s.school_id).map((s) => look.sideName(s).primary);
         return (
           <li key={m.id} className="grid grid-cols-[calc(var(--u)*11)_minmax(0,1fr)] items-center gap-[calc(var(--u)*1.6)] border-l-[calc(var(--u)*0.5)] pl-[calc(var(--u)*1.4)]" style={{ borderColor: sport.surface }}>
             <span>

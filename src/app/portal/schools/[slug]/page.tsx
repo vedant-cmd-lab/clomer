@@ -78,7 +78,7 @@ export default async function SchoolPage({ params }: { params: Params }) {
                 ))}
               </div>
             ) : (
-              <Empty>No more matches for {school.short_name}.</Empty>
+              <Empty>No more matches for {school.name}.</Empty>
             )}
           </section>
           <section>

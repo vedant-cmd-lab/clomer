@@ -10,7 +10,7 @@ with demo (id, email, display_name, role, sport, court, school) as (
     ('d0000000-0000-4000-8000-000000000001'::uuid, 'organiser@demo.ssl27.example', 'Anjali Rao', 'organiser'::public.staff_role, null::text, null::text, null::text),
     ('d0000000-0000-4000-8000-000000000002'::uuid, 'coordinator@demo.ssl27.example', 'Farhan Siddiqui', 'coordinator', 'football', null, null),
     ('d0000000-0000-4000-8000-000000000003'::uuid, 'scorer@demo.ssl27.example', 'Deepa Nair', 'scorer', null, 'basketball-court-1', null),
-    ('d0000000-0000-4000-8000-000000000004'::uuid, 'coach@demo.ssl27.example', 'Rahul Menon', 'coach', null, null, 'yamuna-reed-school')
+    ('d0000000-0000-4000-8000-000000000004'::uuid, 'coach@demo.ssl27.example', 'Rahul Menon', 'coach', null, null, 'saffron-dunes-academy')
 ),
 users as (
   insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,

@@ -75,7 +75,7 @@ export async function CoachDesk({ schoolId }: { schoolId: string }) {
             ))}
           </ol>
         ) : (
-          <Empty>No matches for {school.short_name} today.</Empty>
+          <Empty>No matches for {school.name} today.</Empty>
         )}
       </section>
 
