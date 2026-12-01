@@ -20,7 +20,8 @@ export type Score = {
   cm?: number;
 };
 
-export type SportRules = { label?: string; best_of?: number; to?: number; decider_to?: number; unit?: string; overs?: number };
+/* period_name: what one unit of a sets match is called, "set" (volleyball, tennis) or "game" (badminton, table tennis, squash). */
+export type SportRules = { label?: string; best_of?: number; to?: number; decider_to?: number; unit?: string; overs?: number; period_name?: "set" | "game" };
 
 export type Sport = {
   id: number;

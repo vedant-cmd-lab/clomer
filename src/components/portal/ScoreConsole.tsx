@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { getBrowserClient } from "@/lib/supabase/browser";
-import { clock, fmtDistance, fmtTime, headline, isInPlay, isMultiSide, placesFromScore, setsWon } from "@/lib/portal/format";
+import { clock, decideResult, fmtDistance, fmtTime, headline, isInPlay, isMultiSide, setsWon } from "@/lib/portal/format";
 import type { Match, MatchStatus, Score, Side } from "@/lib/portal/types";
 import { useLive, useLiveMatch } from "./live";
 import { StatusPill } from "./ui";
@@ -43,6 +43,7 @@ export function ScoreConsole({ initial, manage }: { initial: Match; manage: bool
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [finishing, setFinishing] = useState<Record<number, number> | null>(null);
+  const [finishIssue, setFinishIssue] = useState<string | null>(null);
   const [reopenReason, setReopenReason] = useState("");
 
   const cat = look.category(m.category_id);
@@ -60,7 +61,7 @@ export function ScoreConsole({ initial, manage }: { initial: Match; manage: bool
   };
 
   /* Runs one database function; on success applies the change locally straight away. */
-  const run = async (fn: string, args: Record<string, unknown>, apply?: (version: number) => Partial<Match>, ok?: string) => {
+  const run = async (fn: string, args: Record<string, unknown>, apply?: (version: number) => Partial<Match>, ok?: string): Promise<boolean> => {
     setBusy(true);
     setNotice(null);
     const { data, error } = await db.rpc(fn, { p_match: m.id, p_version: m.version, ...args });
@@ -68,12 +69,15 @@ export function ScoreConsole({ initial, manage }: { initial: Match; manage: bool
       const conflict = error.message.startsWith("version_conflict");
       setNotice({ tone: "error", text: conflict ? "Someone else just updated this match. The latest score is loaded; check it and try again." : error.message });
       if (conflict) await reload();
+      setBusy(false);
+      return false;
     } else {
       if (apply) setLocal({ ...m, ...apply(data as number), version: data as number });
       else await reload();
       if (ok) setNotice({ tone: "ok", text: ok });
     }
     setBusy(false);
+    return true;
   };
 
   const score = (next: Record<number, Score>, period?: string | null) => {
@@ -126,7 +130,7 @@ export function ScoreConsole({ initial, manage }: { initial: Match; manage: bool
       const sa = a.score.sets ?? [], sb = b.score.sets ?? [];
       const n = Math.max(sa.length, sb.length, 1);
       const cur = (arr: number[]) => arr[n - 1] ?? 0;
-      const unit = sport.rules.unit === "games" ? "Set" : "Game";
+      const unit = sport.rules.period_name === "set" ? "Set" : "Game";
       const bump = (slot: number, d: number) => {
         const next = (arr: number[]) => {
           const copy = [...arr];
@@ -204,14 +208,30 @@ export function ScoreConsole({ initial, manage }: { initial: Match; manage: bool
   };
 
   /* ------------------------------------------------------------ finishing */
-  const startFinish = () => setFinishing(placesFromScore(fmt, sides));
-  const confirmFinish = () =>
-    run(
+  const playing = sides.filter((s) => s.school_id);
+  const startFinish = () => {
+    const d = decideResult(fmt, sport.rules, sides);
+    setFinishing(d.places);
+    setFinishIssue(d.issue);
+  };
+  /* every side needs a place, no two sides share one, and someone finishes first */
+  const placeProblem = (() => {
+    if (!finishing) return null;
+    const given = playing.map((s) => finishing[s.slot]).filter(Boolean);
+    if (given.length < playing.length) return "Give every side a place.";
+    if (new Set(given).size < given.length) return "Two sides have the same place.";
+    if (!given.includes(1)) return "Someone has to finish first.";
+    return null;
+  })();
+  const confirmFinish = async () => {
+    const saved = await run(
       "finalize_match",
       { p_places: Object.entries(finishing ?? {}).map(([slot, place]) => ({ slot: Number(slot), place })) },
       undefined,
       "Final result saved. Points and the next round have been updated.",
-    ).then(() => setFinishing(null));
+    );
+    if (saved) setFinishing(null);
+  };
 
   return (
     <div className="mt-3 grid gap-6">
@@ -239,7 +259,7 @@ export function ScoreConsole({ initial, manage }: { initial: Match; manage: bool
       {sides.some((s) => !s.school_id) ? (
         <p className="rounded-md bg-court/20 px-4 py-3 font-semibold">Waiting for an earlier round to decide who plays. Scoring opens once both sides are known.</p>
       ) : m.status === "scheduled" || m.status === "postponed" ? (
-        <button className={btn.go} disabled={busy} onClick={() => status("live", PERIODS[fmt]?.[0] ?? (fmt === "sets" ? `${sport.rules.unit === "games" ? "Set" : "Game"} 1` : undefined))}>
+        <button className={btn.go} disabled={busy} onClick={() => status("live", PERIODS[fmt]?.[0] ?? (fmt === "sets" ? `${sport.rules.period_name === "set" ? "Set" : "Game"} 1` : undefined))}>
           start match
         </button>
       ) : null}
@@ -287,7 +307,8 @@ export function ScoreConsole({ initial, manage }: { initial: Match; manage: bool
       {finishing ? (
         <section className="rounded-md bg-paint p-4 ring-2 ring-ebony sm:p-5">
           <h2 className="ssl-display text-2xl">confirm the result</h2>
-          <p className="mt-1 text-sm text-ebony/70">
+          {finishIssue ? <p className="mt-3 rounded-[3px] bg-court/25 px-3 py-2 text-sm font-semibold">{finishIssue}</p> : null}
+          <p className="mt-2 text-sm text-ebony/70">
             Places are filled in from the score. {m.stage === "final" ? "Places 1 to 3 earn points." : m.stage === "bronze" ? "The winner earns 3rd place points." : "The winner moves on."}
           </p>
           <ul className="mt-4 grid gap-2">
@@ -307,6 +328,7 @@ export function ScoreConsole({ initial, manage }: { initial: Match; manage: bool
                     onChange={(e) => setFinishing({ ...finishing, [s.slot]: Number(e.target.value) })}
                     aria-label={`Place for ${look.sideName(s).primary}`}
                   >
+                    <option value="">–</option>
                     {sides.filter((x) => x.school_id).map((_, i) => (
                       <option key={i} value={i + 1}>
                         {i + 1}
@@ -316,11 +338,12 @@ export function ScoreConsole({ initial, manage }: { initial: Match; manage: bool
                 </li>
               ))}
           </ul>
+          {placeProblem ? <p className="mt-3 text-sm font-semibold text-pen">{placeProblem}</p> : null}
           <div className="mt-5 grid grid-cols-2 gap-2">
             <button className={btn.light} onClick={() => setFinishing(null)} disabled={busy}>
               back
             </button>
-            <button className={btn.go} onClick={confirmFinish} disabled={busy}>
+            <button className={btn.go} onClick={confirmFinish} disabled={busy || !!placeProblem}>
               save final result
             </button>
           </div>

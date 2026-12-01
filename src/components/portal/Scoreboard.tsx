@@ -73,7 +73,7 @@ export function Scoreboard({ match: initial }: { match: Match }) {
         <table className="mt-5 w-full max-w-md text-sm">
           <thead>
             <tr className="ssl-label text-[0.66rem] text-ebony/50">
-              <th className="text-left font-bold">{look.sportOf(match.category_id).rules.unit === "games" ? "Set" : "Game"}</th>
+              <th className="text-left font-bold">{look.sportOf(match.category_id).rules.period_name === "set" ? "Set" : "Game"}</th>
               {sets[0].map((_, i) => (
                 <th key={i} className="text-right font-bold">{i + 1}</th>
               ))}

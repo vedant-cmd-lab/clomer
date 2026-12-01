@@ -61,15 +61,29 @@ export async function getEvents(matchId: string): Promise<ScoreEvent[]> {
 export const getStandings = cache(async (): Promise<Standing[]> => {
   const db = await createClient();
   const rows = must(await db.from("school_standings").select("school_id, points, firsts, seconds, thirds, last_scored_at"), "standings") as Standing[];
-  return rows.sort((a, b) => b.points - a.points || b.firsts - a.firsts || b.seconds - a.seconds || b.thirds - a.thirds);
+  return sortStandings(rows, "points");
 });
 
-/** Standing position, with ties sharing a rank. */
-export function ranks(rows: Standing[]): Record<string, number> {
+export type StandingsOrder = "points" | "medals";
+
+/* Points: most points, ties split by golds, then silvers, then bronzes.
+   Medals: most golds, then silvers, then bronzes, ties split by points. */
+const keys = (r: Standing, by: StandingsOrder) => (by === "points" ? [r.points, r.firsts, r.seconds, r.thirds] : [r.firsts, r.seconds, r.thirds, r.points]);
+
+export function sortStandings(rows: Standing[], by: StandingsOrder): Standing[] {
+  return [...rows].sort((a, b) => {
+    const ka = keys(a, by), kb = keys(b, by);
+    for (let i = 0; i < ka.length; i++) if (kb[i] !== ka[i]) return kb[i] - ka[i];
+    return 0;
+  });
+}
+
+/** Standing position in rows already sorted by `by`, with ties sharing a rank. */
+export function ranks(rows: Standing[], by: StandingsOrder = "points"): Record<string, number> {
   const out: Record<string, number> = {};
   rows.forEach((r, i) => {
     const prev = rows[i - 1];
-    const same = prev && prev.points === r.points && prev.firsts === r.firsts && prev.seconds === r.seconds && prev.thirds === r.thirds;
+    const same = prev && keys(prev, by).every((v, k) => v === keys(r, by)[k]);
     out[r.school_id] = same ? out[prev.school_id] : i + 1;
   });
   return out;

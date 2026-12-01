@@ -4,7 +4,7 @@
 
 begin;
 
-truncate public.score_events, public.results, public.match_sides, public.matches, public.athletes, public.announcements, public.staff, public.categories, public.courts, public.sports, public.schools, public.points_rules, public.settings, public.editions restart identity cascade;
+truncate public.admin_log, public.score_events, public.results, public.match_sides, public.matches, public.athletes, public.announcements, public.staff, public.categories, public.courts, public.sports, public.schools, public.points_rules, public.settings, public.editions restart identity cascade;
 
 insert into public.editions (id, slug, name, city, starts_on, ends_on, is_current) values (1, 'ssl27', 'School Sports League 2027', 'Bengaluru', '2027-01-09', '2027-01-12', true);
 
@@ -19,11 +19,11 @@ insert into public.sports (id, slug, name, format, team, surface, on_surface, so
   (1, 'cricket', 'Cricket', 'runs_wickets', true, '#2D69FF', '#FFFFFF', 1, '{"overs":10,"label":"T10, one innings each"}'::jsonb),
   (2, 'football', 'Football', 'goals', true, '#00804C', '#FFFFFF', 2, '{"halves":2,"minutes":20,"label":"Two halves of 20 minutes, penalties if level"}'::jsonb),
   (3, 'basketball', 'Basketball', 'points', true, '#DAF561', '#121212', 3, '{"quarters":4,"minutes":8,"label":"Four quarters of 8 minutes"}'::jsonb),
-  (4, 'volleyball', 'Volleyball', 'sets', true, '#2A3ED7', '#FFFFFF', 4, '{"best_of":3,"to":25,"decider_to":15,"label":"Best of 3 sets to 25, decider to 15"}'::jsonb),
-  (5, 'badminton', 'Badminton', 'sets', false, '#74C365', '#121212', 5, '{"best_of":3,"to":21,"label":"Singles, best of 3 games to 21"}'::jsonb),
-  (6, 'tennis', 'Tennis', 'sets', false, '#2D69FF', '#FFFFFF', 6, '{"best_of":3,"to":6,"unit":"games","label":"Singles, best of 3 sets"}'::jsonb),
-  (7, 'table-tennis', 'Table tennis', 'sets', false, '#00804C', '#FFFFFF', 7, '{"best_of":5,"to":11,"label":"Singles, best of 5 games to 11"}'::jsonb),
-  (8, 'squash', 'Squash', 'sets', false, '#DAF561', '#121212', 8, '{"best_of":5,"to":11,"label":"Singles, best of 5 games to 11"}'::jsonb),
+  (4, 'volleyball', 'Volleyball', 'sets', true, '#2A3ED7', '#FFFFFF', 4, '{"best_of":3,"to":25,"decider_to":15,"period_name":"set","label":"Best of 3 sets to 25, decider to 15"}'::jsonb),
+  (5, 'badminton', 'Badminton', 'sets', false, '#74C365', '#121212', 5, '{"best_of":3,"to":21,"period_name":"game","label":"Singles, best of 3 games to 21"}'::jsonb),
+  (6, 'tennis', 'Tennis', 'sets', false, '#2D69FF', '#FFFFFF', 6, '{"best_of":3,"to":6,"unit":"games","period_name":"set","label":"Singles, best of 3 sets"}'::jsonb),
+  (7, 'table-tennis', 'Table tennis', 'sets', false, '#00804C', '#FFFFFF', 7, '{"best_of":5,"to":11,"period_name":"game","label":"Singles, best of 5 games to 11"}'::jsonb),
+  (8, 'squash', 'Squash', 'sets', false, '#DAF561', '#121212', 8, '{"best_of":5,"to":11,"period_name":"game","label":"Singles, best of 5 games to 11"}'::jsonb),
   (9, 'athletics', 'Athletics', 'time', false, '#2A3ED7', '#FFFFFF', 9, '{"label":"100m sprint and long jump"}'::jsonb),
   (10, 'swimming', 'Swimming', 'time', false, '#74C365', '#121212', 10, '{"label":"50m freestyle"}'::jsonb);
 

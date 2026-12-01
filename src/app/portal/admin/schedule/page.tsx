@@ -21,11 +21,13 @@ export default async function ScheduleDesk() {
         <ul className="grid grid-cols-1 gap-2">
           {open.map((m) => {
             const sport = look.sportOf(m.category_id);
+            const cat = look.category(m.category_id);
             return (
               <RescheduleRow
                 key={m.id}
                 match={m}
-                title={`${look.category(m.category_id).name} · ${m.label}`}
+                title={`${cat.name} · ${m.label}`}
+                subject={`${cat.gender} ${sport.name.toLowerCase()}${cat.event ? ` ${cat.event}` : ""} ${m.label.toLowerCase()}`}
                 courts={dir.courts.filter((c) => c.sport_id === sport.id).map((c) => ({ id: c.id, name: c.name }))}
               />
             );

@@ -34,6 +34,9 @@ export async function rescheduleMatch(_prev: ActionResult | null, form: FormData
     p_at: `${day}T${time}:00+05:30`,
     p_court: Number(form.get("court")),
     p_status: String(form.get("status")) as MatchStatus,
+    /* the announcement goes out in the same transaction as the change, only if the box was ticked */
+    p_notice_title: form.get("notice") ? String(form.get("noticeTitle") ?? "").slice(0, 160) : null,
+    p_notice_body: form.get("notice") ? String(form.get("notice")).trim().slice(0, 400) : null,
   });
   if (error) return fail(error.message);
   refresh();

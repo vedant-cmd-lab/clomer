@@ -1,5 +1,5 @@
 /* Formatting shared by server and client components: scores, times and labels. */
-import type { Category, Directory, Match, MatchStatus, Score, ScoreFormat, Side, Sport, StageKind } from "./types";
+import type { Category, Directory, Match, MatchStatus, Score, ScoreFormat, Side, Sport, SportRules, StageKind } from "./types";
 
 export const TZ = "Asia/Kolkata";
 export const EVENT_DAYS = ["2027-01-09", "2027-01-10", "2027-01-11", "2027-01-12"] as const;
@@ -89,27 +89,64 @@ export function orderedSides(format: ScoreFormat, m: Pick<Match, "sides" | "stat
   return sides.sort((a, b) => (a.place ?? 99) - (b.place ?? 99) || val(a) - val(b) || a.slot - b.slot);
 }
 
-/** Places implied by the current score, used to pre-fill "finish match". */
-export function placesFromScore(format: ScoreFormat, sides: Side[]): Record<number, number> {
+export type Decision = {
+  /** slot → place, as implied by the score. Empty when the score does not decide a winner. */
+  places: Record<number, number>;
+  /** Why the score alone is not a clean result; the scorer must confirm or pick places by hand. */
+  issue: string | null;
+};
+
+/** Who won, from the score: used to pre-fill "finish match" and to warn about unfinished or level scores. */
+export function decideResult(format: ScoreFormat, rules: SportRules, sides: Side[]): Decision {
   const filled = sides.filter((s) => s.school_id);
-  let ranked: Side[];
-  if (format === "time") ranked = [...filled].sort((a, b) => (a.score.time_ms ?? Infinity) - (b.score.time_ms ?? Infinity));
-  else if (format === "distance") ranked = [...filled].sort((a, b) => (b.score.cm ?? -1) - (a.score.cm ?? -1));
-  else {
-    const [a, b] = filled;
-    if (!a || !b) return {};
-    const key = (s: Side, o: Side) => {
-      switch (format) {
-        case "goals": return (s.score.goals ?? 0) * 100 + (s.score.pens ?? 0);
-        case "points": return s.score.points ?? 0;
-        case "runs_wickets": return s.score.runs ?? 0;
-        case "sets": return setsWon(s.score.sets, o.score.sets)[0];
-        default: return 0;
-      }
+  const rank = (ranked: Side[]) => Object.fromEntries(ranked.map((s, i) => [s.slot, i + 1]));
+
+  if (format === "time" || format === "distance") {
+    const mark = (s: Side) => (format === "time" ? s.score.time_ms : s.score.cm);
+    const better = (a: Side, b: Side) => {
+      const x = mark(a), y = mark(b);
+      if (x === undefined || y === undefined) return x === undefined ? (y === undefined ? 0 : 1) : -1; // no mark goes last
+      return format === "time" ? x - y : y - x;
     };
-    ranked = key(a, b) >= key(b, a) ? [a, b] : [b, a];
+    const ranked = [...filled].sort((a, b) => better(a, b) || a.slot - b.slot);
+    const missing = filled.filter((s) => mark(s) === undefined).length;
+    const tiedTop = ranked.length > 1 && mark(ranked[0]) !== undefined && mark(ranked[0]) === mark(ranked[1]);
+    const issue = missing
+      ? `${missing} without a ${format === "time" ? "time" : "mark"}; they are placed last`
+      : tiedTop
+        ? "The top two marks are equal; choose who wins"
+        : null;
+    return { places: rank(ranked), issue };
   }
-  return Object.fromEntries(ranked.map((s, i) => [s.slot, i + 1]));
+
+  const [a, b] = filled;
+  if (!a || !b) return { places: {}, issue: "Both sides must be known" };
+
+  if (format === "sets") {
+    const need = Math.ceil((rules.best_of ?? 3) / 2);
+    const [wa, wb] = setsWon(a.score.sets, b.score.sets);
+    const unit = rules.period_name === "set" ? "sets" : "games";
+    if (wa === wb) return { places: {}, issue: `Level at ${wa}–${wb} in ${unit}; choose who wins` };
+    const ranked = wa > wb ? [a, b] : [b, a];
+    const issue = Math.max(wa, wb) < need ? `Neither side has won ${need} ${unit} yet (${wa}–${wb})` : null;
+    return { places: rank(ranked), issue };
+  }
+
+  const value = (s: Side): [number, number] => {
+    switch (format) {
+      case "goals": return [s.score.goals ?? 0, s.score.pens ?? -1];
+      case "points": return [s.score.points ?? 0, 0];
+      case "runs_wickets": return [s.score.runs ?? 0, 0];
+      default: return [0, 0];
+    }
+  };
+  const [va, vb] = [value(a), value(b)];
+  const cmp = va[0] - vb[0] || va[1] - vb[1];
+  if (cmp === 0) {
+    const what = format === "runs_wickets" ? "Scores are tied" : format === "goals" ? "Level with no penalty winner" : "Scores are level";
+    return { places: {}, issue: `${what}; choose who wins` };
+  }
+  return { places: rank(cmp > 0 ? [a, b] : [b, a]), issue: null };
 }
 
 /* ------------------------------------------------------------ directory lookups */
