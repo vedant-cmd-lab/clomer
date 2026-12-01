@@ -5,6 +5,7 @@ import { detail, fmtDistance, fmtTime, headline, isMultiSide, orderedSides, sets
 import type { Match } from "@/lib/portal/types";
 import { useLive, useLiveMatch } from "./live";
 import { Place, StatusPill } from "./ui";
+import { Crest } from "./Crest";
 
 export function Scoreboard({ match: initial }: { match: Match }) {
   const match = useLiveMatch(initial);
@@ -55,7 +56,7 @@ export function Scoreboard({ match: initial }: { match: Match }) {
           const other = i === 0 ? b : a;
           return (
             <div key={s.slot} className={`min-w-0 ${i === 1 ? "order-3 text-right" : ""}`}>
-              <span className="mb-2 inline-block size-3 rounded-full" style={{ background: n.school?.colour ?? "#c9ced6" }} aria-hidden />
+              <Crest school={n.school} size={34} className={`mb-2 ${i === 1 ? "ml-auto" : ""}`} />
               <p className={`text-[clamp(1.05rem,2.4vw,1.6rem)] leading-tight font-bold tracking-[-0.03em] ${s.is_winner ? "text-clay" : ""}`}>{n.primary}</p>
               {n.secondary ? <p className="truncate text-sm text-ebony/60">{n.secondary}</p> : null}
               {started ? (

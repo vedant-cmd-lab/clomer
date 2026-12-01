@@ -37,7 +37,11 @@ export type Sport = {
 export type School = { id: string; slug: string; name: string; short_name: string; city: string; colour: string };
 export type Court = { id: number; slug: string; name: string; area: string; sport_id: number | null };
 export type Category = { id: number; sport_id: number; gender: Gender; event: string | null; name: string; slug: string; format: ScoreFormat };
-export type Athlete = { id: string; school_id: string; sport_id: number; display_name: string; class: number };
+export type Athlete = { id: string; school_id: string; sport_id: number; display_name: string; class: number; gender?: Gender; squad_no?: number | null };
+
+export type Stat = "goals" | "points" | "runs" | "wickets";
+export type PlayerTotal = { athlete_id: string; school_id: string; sport_id: number; gender: Gender; stat: Stat; total: number; matches: number };
+export type PlayerOfDay = { day: number; athlete_id: string; school_id: string; reason: string; picked_at: string };
 
 export type Side = {
   slot: number;

@@ -8,6 +8,7 @@ import { clock, detail, eventDay, headline, isInPlay, isMultiSide, orderedSides 
 import type { Match } from "@/lib/portal/types";
 import { useLive, useLiveMatch } from "./live";
 import { Place, StatusPill } from "./ui";
+import { Crest } from "./Crest";
 
 /* Flashes when the value changes after first render. */
 function Flash({ value, className }: { value: string; className?: string }) {
@@ -64,7 +65,7 @@ export function MatchCard({ match: initial, href, compact, showDay }: { match: M
             <li key={s.slot} className="flex items-center justify-between gap-3">
               <span className="flex min-w-0 items-center gap-2">
                 {multi && match.status === "final" ? <Place place={s.place} /> : null}
-                <span className="size-2.5 shrink-0 rounded-full" style={{ background: name.school?.colour ?? "#c9ced6" }} aria-hidden />
+                <Crest school={name.school} size={18} />
                 <span className={`min-w-0 truncate ${lead ? "font-bold" : "font-medium"} ${!s.school_id ? "text-ebony/45 italic" : ""}`}>
                   {name.primary}
                   {name.secondary ? <span className="ml-1.5 text-sm font-normal text-ebony/55">{name.secondary}</span> : null}

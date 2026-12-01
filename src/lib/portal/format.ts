@@ -167,3 +167,6 @@ export function lookup(dir: Directory) {
   return { sports, schools, courts, categories, athletes, category, sportOf, sideName };
 }
 export type Lookup = ReturnType<typeof lookup>;
+
+/** The portal's "now": the demo's frozen moment while demo data is loaded, otherwise the real clock. */
+export const portalNow = (demoNow: string | null): number => (demoNow ? new Date(demoNow).getTime() : Date.now());

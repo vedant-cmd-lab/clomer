@@ -227,7 +227,8 @@ function adminEntry(r: AdminRow, look: Lookup): Entry {
     const keys = new Set([...Object.keys(r.before ?? {}), ...Object.keys(r.after ?? {})]);
     for (const k of keys) {
       const b = r.before?.[k], a = r.after?.[k];
-      if (JSON.stringify(b) !== JSON.stringify(a) && ["value", "points", "pinned"].includes(k)) changes.push(`${k === "value" ? "Value" : k === "points" ? "Points" : "Pinned"}: ${show(b)} → ${show(a)}`);
+      const label = { value: "Value", points: "Points", pinned: "Pinned", reason: "Reason" }[k];
+      if (label && JSON.stringify(b) !== JSON.stringify(a)) changes.push(`${label}: ${show(b)} → ${show(a)}`);
     }
     if (r.action === "announcement deleted" && r.before) changes.push(`Was: ${String(r.before.body ?? "")}`);
   }
@@ -237,7 +238,7 @@ function adminEntry(r: AdminRow, look: Lookup): Entry {
     at: r.at,
     who: r.actor_name,
     what: r.action.charAt(0).toUpperCase() + r.action.slice(1),
-    where: { label: `${r.summary}${sport ? ` (${sport})` : ""}`, href: r.entity === "announcement" ? "/portal/announcements" : r.entity === "setting" || r.entity === "points_rule" ? "/portal/admin/settings" : undefined },
+    where: { label: `${r.summary}${sport ? ` (${sport})` : ""}`, href: r.entity === "announcement" ? "/portal/announcements" : r.entity === "player_of_day" ? "/portal/performers" : r.entity === "setting" || r.entity === "points_rule" ? "/portal/admin/settings" : undefined },
     changes,
   };
 }

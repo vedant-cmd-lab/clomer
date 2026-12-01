@@ -31,6 +31,20 @@ Staff: `/portal/login`, `/portal/admin` (role dashboard), `/portal/admin/matches
 `/portal/admin/schedule`, `/portal/admin/announcements`, `/portal/admin/settings`, `/portal/admin/audit`
 and `/portal/admin/qr` (printable court QR codes, six per A4 page) for organisers.
 
+Squads and performers: every school has a full squad for each sport it entered (14 for cricket and
+football, 10 for basketball and volleyball, a player and a reserve in racquet sports), with squad
+numbers. Only individual-sport athletes are sent with every page; squads load on the pages that show
+them. `/portal/performers` ranks goals, points, runs and wickets from `player_stats` (per-player rows
+that add up to each team's score; in the demo these come from the seed, as the scoring desk records
+team scores only), and fastest times and best marks from the results. Organisers pick a player of the
+day at `/portal/admin/player-of-the-day`. All of it follows the public-names setting.
+
+Crests: each school gets a shield in its colour with its initials, drawn in code
+(`src/components/portal/Crest.tsx`, `src/lib/portal/crest.ts`).
+
+The coach's desk (`/portal/admin` for coaches) shows the next two hours, today's timeline with court and
+opponent for every team and athlete, results so far, rank and squads.
+
 Following a school: visitors pick a school on the home page or a school page. It is kept in an
 `ssl_follow` cookie on their device (the school's slug only, one year, no account), and the home page
 then leads with that school.

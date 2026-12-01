@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getAllMatches, getDirectory, getLedger, getRevokedResults, getStandings, ranks } from "@/lib/portal/data";
+import { getAllMatches, getDirectory, getLedger, getRevokedResults, getSquads, getStandings, ranks } from "@/lib/portal/data";
+import { SquadList } from "@/components/portal/SquadList";
 import { ago, lookup } from "@/lib/portal/format";
 import { MatchCard } from "@/components/portal/MatchCard";
 import { RefreshOn } from "@/components/portal/live";
 import { Empty, Place, SectionHead } from "@/components/portal/ui";
 import { followSchool, unfollowSchool } from "@/app/portal/follow-actions";
 import { getFollowedSlug } from "@/lib/portal/follow";
+import { Crest } from "@/components/portal/Crest";
 
 type Params = Promise<{ slug: string }>;
 
@@ -29,7 +31,7 @@ export default async function SchoolPage({ params }: { params: Params }) {
   const rank = ranks(standings)[school.id];
   const upcoming = mine.filter((m) => m.status !== "final");
   const played = mine.filter((m) => m.status === "final").reverse();
-  const athletes = dir.athletes.filter((a) => a.school_id === school.id);
+  const squads = await getSquads(school.id);
   const following = (await getFollowedSlug()) === school.slug;
 
   return (
@@ -41,9 +43,7 @@ export default async function SchoolPage({ params }: { params: Params }) {
         </Link>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
           <div className="flex items-center gap-4">
-            <span className="grid size-16 shrink-0 place-items-center rounded-md text-lg font-bold text-white" style={{ background: school.colour }}>
-              {school.short_name}
-            </span>
+            <Crest school={school} size={64} />
             <div>
               <h1 className="ssl-display text-[clamp(2.2rem,5.6vw,4.2rem)]">{school.name}</h1>
               <p className="mt-1 font-semibold text-paint/70">{school.city}</p>
@@ -143,21 +143,10 @@ export default async function SchoolPage({ params }: { params: Params }) {
               </div>
             ) : null}
           </section>
-          {athletes.length ? (
-            <section>
-              <SectionHead title="athletes" />
-              <ul className="grid grid-cols-1 gap-1.5">
-                {athletes.map((a) => (
-                  <li key={a.id} className="flex justify-between gap-3 border-b-2 border-ebony/10 pb-1.5">
-                    <span className="font-semibold">{a.display_name}</span>
-                    <span className="text-sm text-ebony/60">
-                      {look.sports.get(a.sport_id)?.name} · class {a.class}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
+          <section>
+            <SectionHead title="squads" label={squads.length ? `${squads.length} athletes` : undefined} />
+            <SquadList athletes={squads} sports={dir.sports} hiddenNote={!dir.publicNames} />
+          </section>
         </div>
       </div>
     </div>

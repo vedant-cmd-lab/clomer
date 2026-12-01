@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Standing } from "@/lib/portal/types";
 import { useLive } from "./live";
+import { Crest } from "./Crest";
 
 export const MEDAL = {
   gold: { label: "Gold", bg: "bg-[#E8B931]", text: "text-ebony" },
@@ -61,7 +62,7 @@ export function StandingsTable({ rows, rank, compact, by = "points" }: { rows: S
               <td className="py-2.5 text-sm font-bold text-ebony/60">{rank[r.school_id]}</td>
               <td className="py-2.5">
                 <Link href={`/portal/schools/${s.slug}#points`} className="flex min-w-0 items-center gap-2 font-semibold hover:text-clay">
-                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.colour }} aria-hidden />
+                  <Crest school={s} size={compact ? 20 : 24} />
                   <span className="truncate">{s.name}</span>
                   {!compact && <span className="hidden text-sm font-normal text-ebony/50 md:inline">{s.city}</span>}
                 </Link>

@@ -9,6 +9,7 @@ import { clock, dayLabel, detail, eventDay, headline, isInPlay, isMultiSide, ord
 import type { Match, Standing } from "@/lib/portal/types";
 import { useLive, useLiveMatch } from "./live";
 import { MEDAL } from "./StandingsTable";
+import { Crest } from "./Crest";
 
 const CYCLE_MS = 15_000;
 type Panel = "standings" | "live" | "next";
@@ -134,8 +135,8 @@ function StandingsPanel({ rows, rank }: { rows: Standing[]; rank: Record<string,
         return (
           <li key={r.school_id} className="flex min-h-0 items-center gap-[calc(var(--u)*2)] border-b border-paint/10 text-[min(calc(var(--u)*2.6),3.6vh)] leading-tight">
             <span className="w-[calc(var(--u)*4)] font-bold text-paint/55">{rank[r.school_id]}</span>
-            {/* outlined so dark school colours still show on the dark screen */}
-            <span className="size-[calc(var(--u)*1.6)] shrink-0 rounded-full ring-2 ring-paint/35" style={{ background: s.colour }} />
+            {/* the crest's light inner line keeps dark school colours visible on the dark screen */}
+            <Crest school={s} size={34} className="h-[min(calc(var(--u)*3.4),4.6vh)] w-auto" />
             <span className="min-w-0 flex-1 truncate font-bold tracking-[-0.03em]">{s.name}</span>
             {(["gold", "silver", "bronze"] as const).map((k) => {
               const n = k === "gold" ? r.firsts : k === "silver" ? r.seconds : r.thirds;
@@ -187,7 +188,7 @@ function BigMatch({ match: initial }: { match: Match }) {
           return (
             <li key={s.slot} className="flex items-center justify-between gap-[calc(var(--u)*1.2)]">
               <span className="flex min-w-0 items-center gap-[calc(var(--u)*0.8)]">
-                <span className="size-[calc(var(--u)*1.1)] shrink-0 rounded-full" style={{ background: n.school?.colour ?? "#999" }} />
+                <Crest school={n.school} size={30} className="h-[calc(var(--u)*2.6)] w-auto" />
                 <span className="truncate text-[calc(var(--u)*2.1)] font-semibold">{n.primary}</span>
               </span>
               <span className="flex shrink-0 items-baseline gap-[calc(var(--u)*0.8)]">

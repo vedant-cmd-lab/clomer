@@ -16,6 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/portal/admin/announcements", label: "announcements", show: staff.role === "organiser" || staff.role === "coordinator" },
     { href: "/portal/admin/settings", label: "settings", show: staff.role === "organiser" },
     { href: "/portal/admin/audit", label: "audit log", show: staff.role === "organiser" },
+    { href: "/portal/admin/player-of-the-day", label: "player of the day", show: staff.role === "organiser" },
     { href: "/portal/admin/qr", label: "court QR codes", show: staff.role === "organiser" },
     { href: "/portal/screen", label: "big screen ↗", show: staff.role === "organiser" },
   ].filter((l) => l.show);

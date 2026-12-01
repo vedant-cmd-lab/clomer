@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDirectory, getStandings, ranks } from "@/lib/portal/data";
+import { Crest } from "@/components/portal/Crest";
 
 export const metadata: Metadata = { title: "Schools" };
 
@@ -17,9 +18,7 @@ export default async function SchoolsPage() {
           <li key={s.id}>
             <Link href={`/portal/schools/${s.slug}`} className="flex items-center justify-between gap-3 rounded-md bg-paint px-4 py-3 ring-1 ring-ebony/10 hover:ring-ebony/40">
               <span className="flex min-w-0 items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-[3px] text-xs font-bold text-white" style={{ background: s.colour }}>
-                  {s.short_name}
-                </span>
+                <Crest school={s} size={36} />
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{s.name}</span>
                   <span className="block text-sm text-ebony/55">{s.city}</span>

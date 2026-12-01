@@ -88,3 +88,17 @@ export async function savePointsRules(_prev: ActionResult | null, form: FormData
   refresh();
   return { ok: true };
 }
+
+export async function setPlayerOfDay(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const day = Number(form.get("day"));
+  const clear = form.get("clear") === "true";
+  const athlete = String(form.get("athlete") ?? "");
+  const reason = String(form.get("reason") ?? "").trim().slice(0, 240);
+  if (!clear && !athlete) return fail("Choose an athlete.");
+  if (!clear && !reason) return fail("Say why they are the player of the day.");
+  const db = await createClient();
+  const { error } = await db.rpc("set_player_of_day", { p_day: day, p_athlete: clear ? null : athlete, p_reason: clear ? null : reason });
+  if (error) return fail(error.message);
+  refresh();
+  return { ok: true };
+}

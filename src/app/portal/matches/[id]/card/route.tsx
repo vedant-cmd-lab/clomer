@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { getDirectory, getMatch } from "@/lib/portal/data";
+import { crestFontSize, shieldSvg } from "@/lib/portal/crest";
+import type { School } from "@/lib/portal/types";
 import { detail, eventDay, dayName, fmtDistance, fmtTime, headline, isMultiSide, lookup, orderedSides, setsWon, STAGE_LABEL } from "@/lib/portal/format";
 
 /* A 1080 × 1350 share card for a final result, in the event's colours and type.
@@ -16,6 +18,21 @@ const assets = Promise.all([
 ]);
 
 const C = { clay: "#2A3ED7", ebony: "#121212", paint: "#FBF7EE", lime: "#DAF561" };
+
+/* The school crest: the shield as an image, the initials laid over it (images cannot carry text here). */
+function crest(school: School | undefined, size: number) {
+  if (!school) return <div style={{ display: "flex", width: size, height: size * 1.15 }} />;
+  const src = `data:image/svg+xml;base64,${Buffer.from(shieldSvg(school.colour)).toString("base64")}`;
+  return (
+    <div style={{ display: "flex", position: "relative", width: size, height: size * 1.15 }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain img */}
+      <img src={src} width={size} height={size * 1.15} alt="" />
+      <div style={{ position: "absolute", top: 0, left: 0, width: size, height: size * 1.06, display: "flex", alignItems: "center", justifyContent: "center", color: C.paint, fontWeight: 800, fontSize: (crestFontSize(school.short_name) / 40) * size, letterSpacing: "-0.02em" }}>
+        {school.short_name}
+      </div>
+    </div>
+  );
+}
 const MEDAL = ["#E8B931", "#C9CED6", "#C98A55"];
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -61,7 +78,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         const more = detail(cat.format, s.score);
         return (
           <div key={s.slot} style={{ display: "flex", alignItems: "center", gap: 24, opacity: s.place === 1 ? 1 : 0.62 }}>
-            <div style={{ display: "flex", width: 22, height: 22, borderRadius: 11, background: n.school?.colour ?? "#999" }} />
+            {crest(n.school, 44)}
             <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
               <div style={{ display: "flex", fontSize: 40, fontWeight: 800, letterSpacing: "-0.03em" }}>{n.primary}</div>
               {n.secondary || more ? <div style={{ display: "flex", fontSize: 26, opacity: 0.65 }}>{[n.secondary, more].filter(Boolean).join(" · ")}</div> : null}
@@ -96,7 +113,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
           <div style={{ display: "flex", flexDirection: "column", marginTop: 60 }}>
             <div style={{ display: "flex", ...label, color: C.lime }}>{match.stage === "bronze" ? "Bronze medal" : match.stage === "final" ? "Gold medal" : "Winner"}</div>
-            <div style={{ display: "flex", ...display, fontSize: nameSize, marginTop: 16, flexWrap: "wrap" }}>{winnerName}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 28, marginTop: 16 }}>
+              {crest(w.school, 104)}
+              <div style={{ display: "flex", ...display, fontSize: nameSize, flexWrap: "wrap", flex: 1 }}>{winnerName}</div>
+            </div>
             {w.secondary ? <div style={{ display: "flex", fontSize: 38, fontWeight: 500, marginTop: 18, opacity: 0.85 }}>{w.secondary}</div> : null}
           </div>
 

@@ -168,3 +168,23 @@ describe("schedule-change announcements", () => {
     expect(scheduleNotice(subject, from, from, court)).toBeNull();
   });
 });
+
+import { bestMarks, topTotals } from "./performers";
+import type { Match, PlayerTotal } from "./types";
+
+describe("top performers", () => {
+  const t = (athlete_id: string, total: number, matches: number, gender: "boys" | "girls" = "boys"): PlayerTotal => ({ athlete_id, school_id: "s", sport_id: 2, gender, stat: "goals", total, matches });
+  it("ranks by total, then by fewer matches", () => {
+    const rows = [t("a", 3, 3), t("b", 4, 2), t("c", 3, 1), t("d", 9, 1, "girls")];
+    expect(topTotals(rows, 2, "goals", "boys").map((r) => r.athlete_id)).toEqual(["b", "c", "a"]);
+  });
+  const match = (id: string, status: Match["status"], marks: [string, number][]): Match => ({
+    id, category_id: 7, stage: "heat", label: "Heat", court_id: 1, scheduled_at: "2027-01-09T08:00:00+05:30", status, period: null, version: 1,
+    started_at: null, ended_at: null, winner_to: null, loser_to: null, updated_at: "",
+    sides: marks.map(([a, v], i) => ({ slot: i + 1, school_id: `school-${a}`, athlete_id: a, score: { time_ms: v }, place: null, is_winner: null })),
+  });
+  it("keeps each athlete's fastest time across heats and the final, ignoring unplayed races", () => {
+    const ms = [match("h1", "final", [["x", 12300], ["y", 12100]]), match("f", "final", [["x", 11900], ["y", 12500]]), match("later", "scheduled", [["z", 1]])];
+    expect(bestMarks(ms, 7, "time").map((m) => [m.athlete_id, m.value])).toEqual([["x", 11900], ["y", 12100]]);
+  });
+});

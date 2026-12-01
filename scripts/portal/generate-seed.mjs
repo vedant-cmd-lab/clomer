@@ -320,6 +320,93 @@ race("athletics", "long jump", "girls", { court: "long-jump-pit", day: 2, final:
 race("swimming", "50m freestyle", "boys", { court: "competition-pool", day: 2, heats: ["08:00", "08:15"], final: "16:00", range: [2550, 3000] });
 race("swimming", "50m freestyle", "girls", { court: "competition-pool", day: 2, heats: ["08:30", "08:45"], final: "16:20", range: [2800, 3300] });
 
+/* ------------------------------------------------------------ squads and player stats
+   These use their own random stream, so adding them leaves every match, result and demo account
+   exactly as the main build made them. */
+let state2 = 9122026;
+const rand2 = () => {
+  state2 |= 0; state2 = (state2 + 0x6d2b79f5) | 0;
+  let t = Math.imul(state2 ^ (state2 >>> 15), 1 | state2);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const int2 = (a, b) => a + Math.floor(rand2() * (b - a + 1));
+const pick2 = (arr) => arr[Math.floor(rand2() * arr.length)];
+const uuid2 = () => { const h = () => Math.floor(rand2() * 16).toString(16); const x = Array.from({ length: 32 }, h); x[12] = "4"; x[16] = "89ab"[Math.floor(rand2() * 4)]; const j = x.join(""); return `${j.slice(0, 8)}-${j.slice(8, 12)}-${j.slice(12, 16)}-${j.slice(16, 20)}-${j.slice(20)}`; };
+const name2 = (gender) => { for (;;) { const n = `${pick2(FIRST[gender])} ${pick2(LAST)}`; if (!usedNames.has(n)) { usedNames.add(n); return n; } } };
+const weighted = (weights) => { const sum = weights.reduce((a, b) => a + b, 0); let r = rand2() * sum; for (let i = 0; i < weights.length; i++) { r -= weights[i]; if (r < 0) return i; } return weights.length - 1; };
+
+/* realistic squads: 14 for cricket and football, 10 for basketball and volleyball */
+const SQUAD = { cricket: 14, football: 14, basketball: 10, volleyball: 10 };
+const squads = new Map(); // `${category}|${school}` -> players in squad-number order
+for (const cat of categories.filter((c) => sportBy[c.sportSlug].team)) {
+  const entered = [...new Set(matches.filter((m) => m.cat === cat).flatMap((m) => m.sides.map((x) => x.school)).filter(Boolean))];
+  for (const school of entered) {
+    squads.set(`${cat.id}|${school}`, Array.from({ length: SQUAD[cat.sportSlug] }, (_, i) => {
+      const a = { id: uuid2(), school, sport: cat.sport, name: name2(cat.gender), gender: cat.gender, cls: int2(9, 12), no: i + 1 };
+      athletes.push(a);
+      return a;
+    }));
+  }
+}
+/* racquet sports: the entered player is no. 1, with a reserve as no. 2 */
+for (const cat of categories.filter((c) => ["badminton", "tennis", "table-tennis", "squash"].includes(c.sportSlug))) {
+  const firstRound = matches.filter((m) => m.cat === cat && m.stage === "quarterfinal").flatMap((m) => m.sides);
+  for (const side of firstRound) {
+    const entrant = athletes.find((a) => a.id === side.athlete);
+    entrant.no = 1;
+    athletes.push({ id: uuid2(), school: side.school, sport: cat.sport, name: name2(cat.gender), gender: cat.gender, cls: int2(9, 12), no: 2 });
+  }
+}
+
+/* per-player stats that add up to each side's score, for every finished or live team match */
+const stats = new Map(); // `${match}|${athlete}|${stat}` -> value
+const addStat = (match, athlete, stat, n) => { const k = `${match.id}|${athlete.id}|${stat}`; stats.set(k, (stats.get(k) ?? 0) + n); };
+const STAT_WEIGHTS = {
+  football: (i) => (i >= 8 && i <= 10 ? 5 : i >= 5 && i <= 7 ? 2 : i >= 11 ? 1 : 0.4),
+  basketball: (i) => (i < 5 ? 3 : 1),
+  volleyball: (i) => (i < 6 ? 2 + (i % 3) : 0.3),
+};
+for (const m of matches.filter((x) => sportBy[x.cat.sportSlug].team && (x.status === "final" || x.status === "live"))) {
+  const sport = m.cat.sportSlug;
+  m.sides.forEach((side, i) => {
+    const squad = squads.get(`${m.cat.id}|${side.school}`);
+    if (!squad) return;
+    const sc = side.score ?? {};
+    if (sport === "football") for (let g = 0; g < (sc.goals ?? 0); g++) addStat(m, squad[weighted(squad.map((_, k) => STAT_WEIGHTS.football(k)))], "goals", 1);
+    if (sport === "basketball") {
+      let left = sc.points ?? 0;
+      while (left > 0) { const c = left >= 3 && rand2() < 0.25 ? 3 : left >= 2 && rand2() < 0.8 ? 2 : 1; addStat(m, squad[weighted(squad.map((_, k) => STAT_WEIGHTS.basketball(k)))], "points", c); left -= c; }
+    }
+    if (sport === "volleyball") {
+      let left = (sc.sets ?? []).reduce((a, b) => a + b, 0);
+      while (left > 0) { addStat(m, squad[weighted(squad.map((_, k) => STAT_WEIGHTS.volleyball(k)))], "points", 1); left -= 1; }
+    }
+    if (sport === "cricket" && sc.runs !== undefined) {
+      /* runs to the batters who batted (top order heavier), wickets to the other side's bowlers */
+      const batted = Math.min(11, (sc.wickets ?? 0) + 2);
+      let left = sc.runs;
+      while (left > 0) { const c = Math.min(left, pick2([1, 1, 1, 2, 4, 4, 6])); addStat(m, squad[weighted(squad.slice(0, batted).map((_, k) => 11 - k))], "runs", c); left -= c; }
+      const other = m.sides[1 - i];
+      const bowlers = squads.get(`${m.cat.id}|${other?.school}`)?.slice(6, 11) ?? [];
+      for (let w = 0; w < (sc.wickets ?? 0) && bowlers.length; w++) addStat(m, pick2(bowlers), "wickets", 1);
+    }
+  });
+}
+
+/* player of the day for the two finished days, picked from their standout performances */
+const dayOf = (m) => Object.entries(DAYS).find(([, d]) => m.at.toISOString().startsWith(d) || new Date(m.at.getTime() + 5.5 * 3600000).toISOString().startsWith(d))?.[0];
+const sprintFinal = matches.find((m) => m.cat.slug === "athletics-100m-girls" && m.stage === "final");
+const sprinter = sprintFinal.sides.find((x) => x.place === 1);
+const topDay2 = [...stats.entries()]
+  .map(([k, v]) => { const [mid, aid, stat] = k.split("|"); return { m: matches.find((x) => x.id === mid), a: athletes.find((x) => x.id === aid), stat, v }; })
+  .filter((r) => r.stat === "points" && r.m.cat.sportSlug === "basketball" && dayOf(r.m) === "2")
+  .sort((a, b) => b.v - a.v)[0];
+const playersOfDay = [
+  { day: 1, athlete: athletes.find((a) => a.id === sprinter.athlete), reason: `Won the girls’ 100m final in ${(sprinter.score.time_ms / 1000).toFixed(2)} seconds.` },
+  { day: 2, athlete: topDay2.a, reason: `Scored ${topDay2.v} points in the basketball ${topDay2.m.label.toLowerCase()}.` },
+];
+
 /* ------------------------------------------------------------ demo accounts' scope */
 const liveMatches = matches.filter((m) => m.status === "live");
 const footballLive = liveMatches.find((m) => m.cat.sportSlug === "football");
@@ -331,7 +418,7 @@ const L = [];
 L.push(`-- Generated by scripts/portal/generate-seed.mjs. Do not edit by hand.`);
 L.push(`-- Demo data: every school, student and result below is invented.`);
 L.push(`begin;`);
-L.push(`truncate public.admin_log, public.score_events, public.results, public.match_sides, public.matches, public.athletes, public.announcements, public.staff, public.categories, public.courts, public.sports, public.schools, public.points_rules, public.settings, public.editions restart identity cascade;`);
+L.push(`truncate public.player_of_day, public.player_stats, public.admin_log, public.score_events, public.results, public.match_sides, public.matches, public.athletes, public.announcements, public.staff, public.categories, public.courts, public.sports, public.schools, public.points_rules, public.settings, public.editions restart identity cascade;`);
 L.push(`insert into public.editions (id, slug, name, city, starts_on, ends_on, is_current) values (1, 'ssl27', 'School Sports League 2027', 'Bengaluru', '2027-01-09', '2027-01-12', true);`);
 L.push(`insert into public.points_rules (edition_id, place, points) values (1, 1, 10), (1, 2, 6), (1, 3, 3);`);
 L.push(`insert into public.settings (key, value, description) values
@@ -342,7 +429,7 @@ L.push(`insert into public.sports (id, slug, name, format, team, surface, on_sur
 L.push(`insert into public.courts (id, slug, name, area, sport_id) values\n` + COURTS.map((c) => `  (${c.id}, ${q(c.slug)}, ${q(c.name)}, ${q(c.area)}, ${c.sport})`).join(",\n") + ";");
 L.push(`insert into public.schools (id, slug, name, short_name, city, colour, is_fictional) values\n` + schools.map((s) => `  (${q(s.id)}, ${q(s.slug)}, ${q(s.name)}, ${q(s.short)}, ${q(s.city)}, ${q(s.colour)}, true)`).join(",\n") + ";");
 L.push(`insert into public.categories (id, edition_id, sport_id, gender, event, name, slug, format) values\n` + categories.map((c) => `  (${c.id}, 1, ${c.sport}, ${q(c.gender)}, ${q(c.event)}, ${q(c.name)}, ${q(c.slug)}, ${q(c.format)})`).join(",\n") + ";");
-L.push(`insert into public.athletes (id, school_id, sport_id, display_name, gender, class, consent_public, is_fictional) values\n` + athletes.map((a) => `  (${q(a.id)}, ${q(a.school)}, ${a.sport}, ${q(a.name)}, ${q(a.gender)}, ${a.cls}, true, true)`).join(",\n") + ";");
+L.push(`insert into public.athletes (id, school_id, sport_id, display_name, gender, class, squad_no, consent_public, is_fictional) values\n` + athletes.map((a) => `  (${q(a.id)}, ${q(a.school)}, ${a.sport}, ${q(a.name)}, ${q(a.gender)}, ${a.cls}, ${q(a.no)}, true, true)`).join(",\n") + ";");
 const rel = (min) => `now() - interval '${min} minutes'`;
 L.push(`insert into public.matches (id, edition_id, category_id, stage, label, court_id, scheduled_at, status, period, version, started_at, ended_at) values\n` +
   matches.map((m) => `  (${q(m.id)}, 1, ${m.cat.id}, ${q(m.stage)}, ${q(m.label)}, ${m.court}, ${ts(m.at)}, ${q(m.status)}, ${q(m.period)}, ${m.version}, ${m.started === "rel" ? rel(60) : m.started ? ts(m.started) : "null"}, ${m.ended ? ts(m.ended) : "null"})`).join(",\n") + ";");
@@ -362,12 +449,16 @@ const ANN = [
 ];
 L.push(`insert into public.announcements (edition_id, title, body, priority, sport_id, pinned, published_at) values\n` +
   ANN.map(([t, b, p, s, pin, min]) => `  (1, ${q(t)}, ${q(b)}, ${q(p)}, ${s ? sportBy[s].id : "null"}, ${pin}, ${rel(min)})`).join(",\n") + ";");
+L.push(`insert into public.player_stats (match_id, athlete_id, school_id, stat, value) values\n` +
+  [...stats.entries()].map(([k, v]) => { const [mid, aid, stat] = k.split("|"); return `  (${q(mid)}, ${q(aid)}, ${q(athletes.find((a) => a.id === aid).school)}, ${q(stat)}, ${v})`; }).join(",\n") + ";");
+L.push(`insert into public.player_of_day (edition_id, day, athlete_id, school_id, reason, picked_at) values\n` +
+  playersOfDay.map((p) => `  (1, ${p.day}, ${q(p.athlete.id)}, ${q(p.athlete.school)}, ${q(p.reason)}, ${ts(at(p.day, "20:00"))})`).join(",\n") + ";");
 L.push(`commit;`);
 L.push(`-- demo scope: coach school ${coachSchool}, scorer court ${scorerCourt}`);
 writeFileSync(OUT, L.join("\n\n") + "\n");
 
 /* summary for the console, and the ids the demo accounts need */
 const byStatus = matches.reduce((o, m) => ((o[m.status] = (o[m.status] || 0) + 1), o), {});
-console.log(JSON.stringify({ out: OUT, schools: schools.length, categories: categories.length, athletes: athletes.length, matches: matches.length, byStatus, events: events.length, results: results.length,
+console.log(JSON.stringify({ out: OUT, schools: schools.length, categories: categories.length, athletes: athletes.length, playerStats: stats.size, playersOfDay: playersOfDay.map((p) => `${p.day}: ${p.athlete.name}, ${p.reason}`), matches: matches.length, byStatus, events: events.length, results: results.length,
   live: liveMatches.map((m) => `${m.cat.name} @ ${COURTS[m.court - 1].name}`), coachSchool: schools.find((s) => s.id === coachSchool).name, scorerCourt: COURTS[scorerCourt - 1].name,
   schoolsWithoutEntry: schools.filter((s) => !matches.some((m) => m.sides.some((x) => x.school === s.id))).length }, null, 1));

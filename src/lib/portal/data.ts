@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import type { Announcement, Athlete, Category, Court, Directory, LedgerRow, Match, School, ScoreEvent, Sport, Staff, Standing } from "./types";
+import type { Announcement, Athlete, Category, Court, Directory, LedgerRow, Match, PlayerOfDay, PlayerTotal, School, ScoreEvent, Sport, Staff, Standing } from "./types";
 
 /* Server-side reads for the portal. Everything goes through the visitor's own Supabase session,
    so row level security decides what they see (e.g. athletes' names). Each read is cached
@@ -31,7 +31,8 @@ export const getDirectory = cache(async (): Promise<Directory> => {
     schools: must(schools, "schools") as School[],
     courts: must(courts, "courts") as Court[],
     categories: must(categories, "categories") as Category[],
-    athletes: must(athletes, "athletes") as Athlete[],
+    /* only individual-sport athletes travel with every page; team squads load where they are shown */
+    athletes: (must(athletes, "athletes") as Athlete[]).filter((a) => !(must(sports, "sports") as Sport[]).find((sp) => sp.id === a.sport_id)?.team),
     publicNames: set.get("public_athlete_names") === true,
     demo: set.get("demo_data") === true,
     demoNow: typeof set.get("demo_now") === "string" ? (set.get("demo_now") as string) : null,
@@ -126,3 +127,43 @@ export const getStaff = cache(async (): Promise<Staff | null> => {
   const { data: row } = await db.from("staff").select("user_id, display_name, role, sport_id, court_id, school_id").eq("user_id", data.user.id).maybeSingle();
   return row ? ({ ...(row as Omit<Staff, "email">), email: data.user.email ?? null } as Staff) : null;
 });
+
+/** A school's squads (every sport), in squad-number order. Names follow the athletes' access rules. */
+export async function getSquads(schoolId: string): Promise<Athlete[]> {
+  const db = await createClient();
+  return must(
+    await db.from("athletes").select("id, school_id, sport_id, display_name, class, gender, squad_no").eq("school_id", schoolId).order("sport_id").order("gender").order("squad_no", { nullsFirst: false }),
+    "squad",
+  ) as Athlete[];
+}
+
+/** Athletes by id, for naming performers. Hidden names simply do not come back. */
+export async function getAthletes(ids: string[]): Promise<Map<string, Athlete>> {
+  if (!ids.length) return new Map();
+  const db = await createClient();
+  const rows = must(await db.from("athletes").select("id, school_id, sport_id, display_name, class, gender, squad_no").in("id", ids), "athletes") as Athlete[];
+  return new Map(rows.map((a) => [a.id, a]));
+}
+
+export const getPlayerTotals = cache(async (): Promise<PlayerTotal[]> => {
+  const db = await createClient();
+  return must(await db.from("player_totals").select("athlete_id, school_id, sport_id, gender, stat, total, matches").order("total", { ascending: false }), "player totals") as PlayerTotal[];
+});
+
+export const getPlayersOfDay = cache(async (): Promise<PlayerOfDay[]> => {
+  const db = await createClient();
+  return must(await db.from("player_of_day").select("day, athlete_id, school_id, reason, picked_at").order("day"), "player of the day") as PlayerOfDay[];
+});
+
+/** Per-player contributions in the given matches (for picking a player of the day). */
+export async function getPlayerStats(matchIds: string[]) {
+  if (!matchIds.length) return [];
+  const db = await createClient();
+  return must(await db.from("player_stats").select("match_id, athlete_id, school_id, stat, value").in("match_id", matchIds), "player stats") as {
+    match_id: string;
+    athlete_id: string;
+    school_id: string;
+    stat: "goals" | "points" | "runs" | "wickets";
+    value: number;
+  }[];
+}

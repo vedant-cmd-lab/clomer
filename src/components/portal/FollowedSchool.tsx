@@ -5,6 +5,7 @@ import type { Match, School, Standing } from "@/lib/portal/types";
 import { MatchCard } from "./MatchCard";
 import { MedalCounts } from "./StandingsTable";
 import { Empty } from "./ui";
+import { Crest } from "./Crest";
 
 const select = "min-h-11 min-w-0 flex-1 rounded-[3px] border-2 border-ebony/30 bg-paint px-2 font-semibold text-ebony";
 const button = "min-h-11 rounded-[3px] bg-ebony px-4 font-bold lowercase text-paint hover:bg-clay";
@@ -45,9 +46,7 @@ export function FollowedSchool({ school, schools, matches, standing, rank }: { s
     <section aria-label={`Following ${school.name}`} className="bleed -mt-6 border-b-[3px] border-ebony bg-paint pt-6 pb-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
-          <span className="grid size-14 shrink-0 place-items-center rounded-md text-base font-bold text-white" style={{ background: school.colour }}>
-            {school.short_name}
-          </span>
+          <Crest school={school} size={52} />
           <div className="min-w-0">
             <p className="ssl-label text-[0.68rem] text-clay">Your school</p>
             <h2 className="ssl-display truncate text-[clamp(1.8rem,4.6vw,3rem)]">{school.name}</h2>
