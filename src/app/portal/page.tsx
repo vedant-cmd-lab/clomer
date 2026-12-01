@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getAllMatches, getAnnouncements, getDirectory, getStandings, ranks } from "@/lib/portal/data";
+import { getPublicRecaps } from "@/lib/portal/recap-server";
+import { RecapTeaser } from "@/components/portal/RecapTeaser";
 import { dayLabel, eventDay, isInPlay } from "@/lib/portal/format";
 import { MatchCard } from "@/components/portal/MatchCard";
 import { RefreshOn } from "@/components/portal/live";
@@ -10,7 +12,8 @@ import { FollowedSchool, FollowPicker } from "@/components/portal/FollowedSchool
 import { getFollowedSlug } from "@/lib/portal/follow";
 
 export default async function PortalHome() {
-  const [dir, matches, standings, announcements, followed] = await Promise.all([getDirectory(), getAllMatches(), getStandings(), getAnnouncements(), getFollowedSlug()]);
+  const [dir, matches, standings, announcements, followed, recaps] = await Promise.all([getDirectory(), getAllMatches(), getStandings(), getAnnouncements(), getFollowedSlug(), getPublicRecaps()]);
+  const published = [...recaps].sort((a, b) => b.day - a.day);
   const school = followed ? dir.schools.find((s) => s.slug === followed) : undefined;
   const live = matches.filter((m) => isInPlay(m.status));
   /* "today" is the day of the live matches; failing that the demo's frozen day, or day 1 */
@@ -76,6 +79,7 @@ export default async function PortalHome() {
           </section>
         </div>
         <div className="grid grid-cols-1 content-start gap-12">
+          {published[0] ? <RecapTeaser recap={published[0]} others={published.slice(1)} /> : null}
           <section>
             <SectionHead title="baton of pride" label="Points table" action={<TextLink href="/portal/standings">all 50</TextLink>} />
             <StandingsTable rows={standings.slice(0, 8)} rank={rank} compact />
@@ -88,7 +92,9 @@ export default async function PortalHome() {
       </div>
       <p className="text-sm text-ebony/60">
         Looking for one sport or school? Browse <Link className="font-semibold underline" href="/portal/sports">sports</Link> or{" "}
-        <Link className="font-semibold underline" href="/portal/schools">schools</Link>.
+        <Link className="font-semibold underline" href="/portal/schools">schools</Link>, or see the{" "}
+        <Link className="font-semibold underline" href="/portal/records">records</Link>, <Link className="font-semibold underline" href="/portal/gallery">gallery</Link> and{" "}
+        <Link className="font-semibold underline" href="/portal/archive">season archive</Link>.
       </p>
     </div>
   );

@@ -4,9 +4,11 @@
 
 begin;
 
-truncate public.player_of_day, public.player_stats, public.admin_log, public.score_events, public.results, public.match_sides, public.matches, public.athletes, public.announcements, public.staff, public.categories, public.courts, public.sports, public.schools, public.points_rules, public.settings, public.editions restart identity cascade;
+truncate public.recaps, public.photos, public.edition_records, public.edition_standings, public.player_of_day, public.player_stats, public.admin_log, public.score_events, public.results, public.match_sides, public.matches, public.athletes, public.announcements, public.staff, public.categories, public.courts, public.sports, public.schools, public.points_rules, public.settings, public.editions restart identity cascade;
 
-insert into public.editions (id, slug, name, city, starts_on, ends_on, is_current) values (1, 'ssl27', 'School Sports League 2027', 'Bengaluru', '2027-01-09', '2027-01-12', true);
+insert into public.editions (id, slug, name, city, starts_on, ends_on, is_current, status, is_sample, archived_at, note) values
+  (1, 'ssl27', 'School Sports League 2027', 'Bengaluru', '2027-01-09', '2027-01-12', true, 'live', false, null, 'The founding edition.'),
+  (0, 'sample-2026', 'Sample edition 2026', 'Bengaluru', '2026-01-10', '2026-01-13', false, 'archived', true, '2026-01-13T20:00:00+05:30', 'Sample data, invented to show how the archive works. No 2026 edition took place: School Sports League 2027 is the founding edition.');
 
 insert into public.points_rules (edition_id, place, points) values (1, 1, 10), (1, 2, 6), (1, 3, 3);
 
@@ -3041,6 +3043,115 @@ insert into public.player_stats (match_id, athlete_id, school_id, stat, value) v
 insert into public.player_of_day (edition_id, day, athlete_id, school_id, reason, picked_at) values
   (1, 1, '8a698456-fbf3-40a7-913f-877a4520f684', '77a384dc-79e6-44f4-a7ea-936d0471fa20', 'Won the girls’ 100m final in 12.40 seconds.', '2027-01-09T14:30:00.000Z'),
   (1, 2, '7b398403-a24b-4ce6-b575-34a6daaea8cc', '0684bf4e-7531-454d-9f7d-e74803a85cb3', 'Scored 15 points in the basketball semi-final 1.', '2027-01-10T14:30:00.000Z');
+
+insert into public.edition_standings (edition_id, rank, school_id, school_name, school_short, school_city, school_colour, points, golds, silvers, bronzes) values
+  (0, 1, '6e57ad30-dd9a-45ed-ba7e-66b2e6a9b81b', 'Western Ghats Trail School', 'WGT', 'Belagavi', '#00804C', 42, 3, 2, 0),
+  (0, 2, 'fd6866dc-e1f0-4eb7-afdc-91f0587bceb8', 'Lakeside Lantern School', 'LL', 'Bengaluru', '#121212', 32, 2, 1, 2),
+  (0, 3, '688254f8-791f-4866-b211-582ca05af76e', 'Brahmaputra Bend School', 'BB', 'Guwahati', '#74C365', 29, 2, 1, 1),
+  (0, 4, '5d5ae0ad-e817-4dbc-aafc-5778fe4ed774', 'Jacaranda Avenue School', 'JA', 'Bengaluru', '#DB9347', 26, 2, 0, 2),
+  (0, 5, '807bb0e8-98e9-4cb1-b331-103ed0d2a05e', 'Yamuna Reed School', 'YR', 'Agra', '#E3263F', 24, 0, 4, 0),
+  (0, 6, '0684bf4e-7531-454d-9f7d-e74803a85cb3', 'Amaltas Valley School', 'AV', 'Pune', '#2A3ED7', 22, 1, 1, 2),
+  (0, 7, '2ed5b092-5b54-4979-8b9d-2b06eccfa12a', 'Vermilion Bridge School', 'VB', 'Varanasi', '#0E74B5', 16, 1, 1, 0),
+  (0, 8, '09ef1011-75af-4383-98fa-6c769f35c355', 'Saffron Dunes Academy', 'SD', 'Bikaner', '#00804C', 16, 1, 0, 2),
+  (0, 8, '8ac7d0cb-61ce-4fe8-b51c-b6368800dcaf', 'Teakwood Hollow School', 'TH', 'Jabalpur', '#E3263F', 16, 1, 0, 2),
+  (0, 10, 'cec3803c-d963-418c-a240-51ad9226aa3e', 'Nilgiri Mist School', 'NM', 'Ooty', '#121212', 15, 0, 2, 1),
+  (0, 11, '7057f7af-64cb-4fca-a390-cca71b613773', 'Lotus Tank School', 'LT', 'Chennai', '#2A3ED7', 13, 1, 0, 1),
+  (0, 11, '91d207d5-91a0-49cb-9f89-87056faf131b', 'Elephanta Tide School', 'ET', 'Mumbai', '#C2185B', 13, 1, 0, 1),
+  (0, 13, 'c695952d-ddcd-4906-9cd6-ba36a7c201d1', 'Indradhanush Vidya Niketan', 'I', 'Lucknow', '#121212', 12, 0, 2, 0),
+  (0, 14, 'b215c0b8-a504-4c23-a918-e7bba4807190', 'Kadamba Shore Academy', 'KS', 'Mangaluru', '#2D69FF', 12, 0, 1, 2),
+  (0, 15, 'fabf9721-4cb1-4eb8-87f3-82a068d7645d', 'Ekamra Lake School', 'EL', 'Bhubaneswar', '#0E74B5', 10, 1, 0, 0),
+  (0, 15, 'aafac52c-996c-433e-8ee6-0c36f4372fd8', 'Gulmohar Fields Academy', 'GF', 'Hyderabad', '#74C365', 10, 1, 0, 0),
+  (0, 15, '5a3558af-391b-4a91-8bc1-7826912fe8db', 'Jamun Grove School', 'JG', 'Bhopal', '#C2185B', 10, 1, 0, 0),
+  (0, 15, 'a385f465-038b-412c-8f32-21da3ae841a9', 'Kalpavriksha Garden School', 'KG', 'Nagpur', '#74C365', 10, 1, 0, 0),
+  (0, 15, 'c785a3b2-8ecf-476c-934d-b4914c2ea802', 'Tamarind Square School', 'TS', 'Madurai', '#C2185B', 10, 1, 0, 0),
+  (0, 15, '6a4bb5ac-a5fd-420e-8b8d-c68b0b04fb37', 'Godavari Delta Academy', 'GD', 'Rajahmundry', '#2A3ED7', 10, 1, 0, 0),
+  (0, 15, '77a384dc-79e6-44f4-a7ea-936d0471fa20', 'Kingfisher Creek School', 'KC', 'Panaji', '#0E74B5', 10, 1, 0, 0),
+  (0, 22, 'd766f1a6-b259-4358-b4b0-8c6a9cb1bf8f', 'Udaygiri Sunrise School', 'US', 'Visakhapatnam', '#2D69FF', 9, 0, 1, 1),
+  (0, 23, 'b4dbfe94-7842-40c2-9afa-72e0012154f9', 'Ashoka Blossom Academy', 'AB', 'Patna', '#0E74B5', 6, 0, 1, 0),
+  (0, 23, '90556b13-2fda-4aa8-a644-4e9a65e36fb3', 'Firefly Orchard School', 'FO', 'Shillong', '#2D69FF', 6, 0, 1, 0),
+  (0, 23, 'cc3d4e6a-1695-439f-b048-77e3c0d4e7e4', 'Oriole Plains School', 'OP', 'Surat', '#C2185B', 6, 0, 1, 0),
+  (0, 23, 'c2b1ced6-dda1-44d0-ac09-3b76a4c18d18', 'Peacock Meadow School', 'PM', 'Jodhpur', '#2D69FF', 6, 0, 1, 0),
+  (0, 23, 'd48af8fb-626f-4f90-a0ec-4df1a285651d', 'Rainbird Valley School', 'RV', 'Gangtok', '#2A3ED7', 6, 0, 1, 0),
+  (0, 23, '98a7222c-55b9-464e-938b-5614eb105702', 'Monarch Hills School', 'MH', 'Dharwad', '#2D69FF', 6, 0, 1, 0),
+  (0, 29, 'bad8beca-3bd5-4db1-ae0d-230e255212da', 'Deodar Ridge School', 'DR', 'Dehradun', '#DB9347', 6, 0, 0, 2),
+  (0, 29, 'c0cdbe6f-8c70-421a-ab67-a9af1f72c416', 'Coral Cove School', 'CC', 'Puducherry', '#7A3DB8', 6, 0, 0, 2),
+  (0, 31, '672a41ca-2e06-4b5e-90a5-bf84a66cfe7d', 'Palash Hill School', 'PH', 'Ranchi', '#0E74B5', 3, 0, 0, 1),
+  (0, 32, 'a441baa1-25aa-4649-87e0-5c1c1467acf8', 'Banyan Crest Academy', 'BC', 'Mysuru', '#00804C', 0, 0, 0, 0),
+  (0, 32, 'dea68e8f-9944-40c1-8e42-032560430bfb', 'Chandrakiran Public School', 'C', 'Jaipur', '#E3263F', 0, 0, 0, 0),
+  (0, 32, '1ffef1d8-c3f0-49ed-a27b-ae583ede08d8', 'Himgiri Pinewood School', 'HP', 'Shimla', '#7A3DB8', 0, 0, 0, 0),
+  (0, 32, '1567f404-93f9-40f3-ae38-f28fa649ad4b', 'Malabar Monsoon School', 'MM', 'Kochi', '#00804C', 0, 0, 0, 0),
+  (0, 32, '7af6ec3f-2933-4bb4-8786-becc5241aca3', 'Neem Courtyard School', 'NC', 'Ahmedabad', '#E3263F', 0, 0, 0, 0),
+  (0, 32, 'c6779a4c-1897-4faa-a979-ba941b86dc45', 'Olive Terrace Academy', 'OT', 'Chandigarh', '#DB9347', 0, 0, 0, 0),
+  (0, 32, '7c45f28f-0e15-455f-b756-6cdc59bde58a', 'Rangoli Heights School', 'RH', 'Indore', '#7A3DB8', 0, 0, 0, 0),
+  (0, 32, '948990a2-dde6-4fb3-8882-ba64ea304cae', 'Sahyadri Crest Academy', 'SC', 'Nashik', '#121212', 0, 0, 0, 0),
+  (0, 32, '7d555dda-5691-4d15-a1f5-ff45faf88aa5', 'Vetiver Meadows School', 'VM', 'Coimbatore', '#2A3ED7', 0, 0, 0, 0),
+  (0, 32, '623d891a-9e1e-4ba0-b8b3-966eaa5a7f24', 'Zanskar Peaks School', 'ZP', 'Leh', '#DB9347', 0, 0, 0, 0),
+  (0, 32, '4903c93c-ae70-425f-97ed-c7f16b184b2b', 'Champak Lane School', 'CL', 'Kolkata', '#7A3DB8', 0, 0, 0, 0),
+  (0, 32, 'eaf3dda4-0490-4141-b84e-2916c631de11', 'Hornbill Ridge School', 'HR', 'Kohima', '#00804C', 0, 0, 0, 0),
+  (0, 32, 'e290b022-d240-46b3-af91-79bc49b73005', 'Ivory Gate Vidyalaya', 'IG', 'Thiruvananthapuram', '#E3263F', 0, 0, 0, 0),
+  (0, 32, '2a9061bc-453b-48fc-9860-a9d83e6b7cfd', 'Lantern Hill Academy', 'LH', 'Udaipur', '#74C365', 0, 0, 0, 0),
+  (0, 32, '7189649d-abac-45fe-b194-926a39029e03', 'Mango Monsoon School', 'MM2', 'Ratnagiri', '#7A3DB8', 0, 0, 0, 0),
+  (0, 32, '040e47ba-c34e-4f74-a1da-1368ef3b463f', 'Umbrella Tree School', 'UT', 'Mysuru', '#DB9347', 0, 0, 0, 0),
+  (0, 32, 'bc82fac6-ac05-414f-b789-ed5e5a9ecb72', 'Wildflower Plateau School', 'WP', 'Mahabaleshwar', '#74C365', 0, 0, 0, 0),
+  (0, 32, 'd04df6c5-06ef-4490-9748-3342e7213705', 'Starfruit Grove Academy', 'SG', 'Thrissur', '#121212', 0, 0, 0, 0),
+  (0, 32, 'f61ebe74-0ef0-4c49-be9d-3437f5410af0', 'Kite Festival School', 'KF', 'Vadodara', '#C2185B', 0, 0, 0, 0);
+
+insert into public.edition_records (edition_id, kind, sport_slug, event, format, value, athlete_name, school_id, school_name, school_short, school_colour, match_label, set_on) values
+  (0, 'mark', 'athletics', '100m, boys', 'time', 11720, 'Harsh Naidu', 'c695952d-ddcd-4906-9cd6-ba36a7c201d1', 'Indradhanush Vidya Niketan', 'I', '#121212', 'Final', '2026-01-12'),
+  (0, 'mark', 'athletics', '100m, girls', 'time', 12710, 'Jiya Ghosh', '623d891a-9e1e-4ba0-b8b3-966eaa5a7f24', 'Zanskar Peaks School', 'ZP', '#DB9347', 'Heat 2', '2026-01-13'),
+  (0, 'mark', 'athletics', 'long jump, boys', 'distance', 625, 'Reyansh Qureshi', '91d207d5-91a0-49cb-9f89-87056faf131b', 'Elephanta Tide School', 'ET', '#C2185B', 'Heat 2', '2026-01-11'),
+  (0, 'mark', 'athletics', 'long jump, girls', 'distance', 533, 'Harleen Iyer', 'eaf3dda4-0490-4141-b84e-2916c631de11', 'Hornbill Ridge School', 'HR', '#00804C', 'Heat 2', '2026-01-11'),
+  (0, 'mark', 'swimming', '50m freestyle, boys', 'time', 25930, 'Kabir Fernandes', 'b215c0b8-a504-4c23-a918-e7bba4807190', 'Kadamba Shore Academy', 'KS', '#2D69FF', 'Heat 2', '2026-01-11'),
+  (0, 'mark', 'swimming', '50m freestyle, girls', 'time', 28670, 'Mahika Sen', '688254f8-791f-4866-b211-582ca05af76e', 'Brahmaputra Bend School', 'BB', '#74C365', 'Heat 1', '2026-01-12'),
+  (0, 'team_score', 'cricket', 'Cricket, boys', 'runs_wickets', 142, null, '90556b13-2fda-4aa8-a644-4e9a65e36fb3', 'Firefly Orchard School', 'FO', '#2D69FF', 'Quarter-final 2', '2026-01-13'),
+  (0, 'team_score', 'cricket', 'Cricket, girls', 'runs_wickets', 137, null, 'e290b022-d240-46b3-af91-79bc49b73005', 'Ivory Gate Vidyalaya', 'IG', '#E3263F', 'Quarter-final 2', '2026-01-13'),
+  (0, 'team_score', 'football', 'Football, boys', 'goals', 5, null, 'd04df6c5-06ef-4490-9748-3342e7213705', 'Starfruit Grove Academy', 'SG', '#121212', 'Semi-final 1', '2026-01-13'),
+  (0, 'team_score', 'football', 'Football, girls', 'goals', 6, null, '807bb0e8-98e9-4cb1-b331-103ed0d2a05e', 'Yamuna Reed School', 'YR', '#E3263F', 'Quarter-final 2', '2026-01-10'),
+  (0, 'team_score', 'basketball', 'Basketball, boys', 'points', 72, null, '7189649d-abac-45fe-b194-926a39029e03', 'Mango Monsoon School', 'MM2', '#7A3DB8', 'Semi-final 1', '2026-01-13'),
+  (0, 'team_score', 'basketball', 'Basketball, girls', 'points', 63, null, '1ffef1d8-c3f0-49ed-a27b-ae583ede08d8', 'Himgiri Pinewood School', 'HP', '#7A3DB8', 'Quarter-final 2', '2026-01-11'),
+  (0, 'team_score', 'volleyball', 'Volleyball, boys', 'sets', 64, null, 'f61ebe74-0ef0-4c49-be9d-3437f5410af0', 'Kite Festival School', 'KF', '#C2185B', 'Semi-final 1', '2026-01-12'),
+  (0, 'team_score', 'volleyball', 'Volleyball, girls', 'sets', 69, null, 'fabf9721-4cb1-4eb8-87f3-82a068d7645d', 'Ekamra Lake School', 'EL', '#0E74B5', 'Quarter-final 2', '2026-01-13');
+
+insert into public.photos (edition_id, day, sport_id, url, caption, alt, credit, is_placeholder, created_at) values
+  (1, 1, 1, '/portal/gallery/placeholder/cricket?v=11', 'Cricket on Cricket ground 2, day 1', 'Placeholder artwork in cricket colours: a real photo of Cricket ground 2 goes here.', 'Placeholder', true, now() - interval '600 minutes'),
+  (1, 1, 2, '/portal/gallery/placeholder/football?v=11', 'Football on Football turf B, day 1', 'Placeholder artwork in football colours: a real photo of Football turf B goes here.', 'Placeholder', true, now() - interval '599 minutes'),
+  (1, 1, 3, '/portal/gallery/placeholder/basketball?v=11', 'Basketball on Basketball court 2, day 1', 'Placeholder artwork in basketball colours: a real photo of Basketball court 2 goes here.', 'Placeholder', true, now() - interval '598 minutes'),
+  (1, 1, 4, '/portal/gallery/placeholder/volleyball?v=11', 'Volleyball on Volleyball court 2, day 1', 'Placeholder artwork in volleyball colours: a real photo of Volleyball court 2 goes here.', 'Placeholder', true, now() - interval '597 minutes'),
+  (1, 1, 5, '/portal/gallery/placeholder/badminton?v=11', 'Badminton on Badminton court 3, day 1', 'Placeholder artwork in badminton colours: a real photo of Badminton court 3 goes here.', 'Placeholder', true, now() - interval '596 minutes'),
+  (1, 1, 6, '/portal/gallery/placeholder/tennis?v=11', 'Tennis on Tennis court 1, day 1', 'Placeholder artwork in tennis colours: a real photo of Tennis court 1 goes here.', 'Placeholder', true, now() - interval '595 minutes'),
+  (1, 1, 6, '/portal/gallery/placeholder/tennis?v=12', 'Tennis on Tennis court 1, day 1', 'Placeholder artwork in tennis colours: a real photo of Tennis court 1 goes here.', 'Placeholder', true, now() - interval '594 minutes'),
+  (1, 1, 7, '/portal/gallery/placeholder/table-tennis?v=11', 'Table tennis on Table tennis table 4, day 1', 'Placeholder artwork in table tennis colours: a real photo of Table tennis table 4 goes here.', 'Placeholder', true, now() - interval '593 minutes'),
+  (1, 1, 8, '/portal/gallery/placeholder/squash?v=11', 'Squash on Squash court 2, day 1', 'Placeholder artwork in squash colours: a real photo of Squash court 2 goes here.', 'Placeholder', true, now() - interval '592 minutes'),
+  (1, 1, 8, '/portal/gallery/placeholder/squash?v=12', 'Squash on Squash court 1, day 1', 'Placeholder artwork in squash colours: a real photo of Squash court 1 goes here.', 'Placeholder', true, now() - interval '591 minutes'),
+  (1, 1, 9, '/portal/gallery/placeholder/athletics?v=11', 'Athletics on Running track, day 1', 'Placeholder artwork in athletics colours: a real photo of Running track goes here.', 'Placeholder', true, now() - interval '590 minutes'),
+  (1, 1, 9, '/portal/gallery/placeholder/athletics?v=12', 'Athletics on Running track, day 1', 'Placeholder artwork in athletics colours: a real photo of Running track goes here.', 'Placeholder', true, now() - interval '589 minutes'),
+  (1, 2, 1, '/portal/gallery/placeholder/cricket?v=21', 'Cricket on Cricket ground 2, day 2', 'Placeholder artwork in cricket colours: a real photo of Cricket ground 2 goes here.', 'Placeholder', true, now() - interval '588 minutes'),
+  (1, 2, 2, '/portal/gallery/placeholder/football?v=21', 'Football on Football turf B, day 2', 'Placeholder artwork in football colours: a real photo of Football turf B goes here.', 'Placeholder', true, now() - interval '587 minutes'),
+  (1, 2, 2, '/portal/gallery/placeholder/football?v=22', 'Football on Football turf A, day 2', 'Placeholder artwork in football colours: a real photo of Football turf A goes here.', 'Placeholder', true, now() - interval '586 minutes'),
+  (1, 2, 3, '/portal/gallery/placeholder/basketball?v=21', 'Basketball on Basketball court 1, day 2', 'Placeholder artwork in basketball colours: a real photo of Basketball court 1 goes here.', 'Placeholder', true, now() - interval '585 minutes'),
+  (1, 2, 4, '/portal/gallery/placeholder/volleyball?v=21', 'Volleyball on Volleyball court 1, day 2', 'Placeholder artwork in volleyball colours: a real photo of Volleyball court 1 goes here.', 'Placeholder', true, now() - interval '584 minutes'),
+  (1, 2, 4, '/portal/gallery/placeholder/volleyball?v=22', 'Volleyball on Volleyball court 1, day 2', 'Placeholder artwork in volleyball colours: a real photo of Volleyball court 1 goes here.', 'Placeholder', true, now() - interval '583 minutes'),
+  (1, 2, 5, '/portal/gallery/placeholder/badminton?v=21', 'Badminton on Badminton court 3, day 2', 'Placeholder artwork in badminton colours: a real photo of Badminton court 3 goes here.', 'Placeholder', true, now() - interval '582 minutes'),
+  (1, 2, 5, '/portal/gallery/placeholder/badminton?v=22', 'Badminton on Badminton court 2, day 2', 'Placeholder artwork in badminton colours: a real photo of Badminton court 2 goes here.', 'Placeholder', true, now() - interval '581 minutes'),
+  (1, 2, 6, '/portal/gallery/placeholder/tennis?v=21', 'Tennis on Tennis court 1, day 2', 'Placeholder artwork in tennis colours: a real photo of Tennis court 1 goes here.', 'Placeholder', true, now() - interval '580 minutes'),
+  (1, 2, 7, '/portal/gallery/placeholder/table-tennis?v=21', 'Table tennis on Table tennis table 4, day 2', 'Placeholder artwork in table tennis colours: a real photo of Table tennis table 4 goes here.', 'Placeholder', true, now() - interval '579 minutes'),
+  (1, 2, 8, '/portal/gallery/placeholder/squash?v=21', 'Squash on Squash court 1, day 2', 'Placeholder artwork in squash colours: a real photo of Squash court 1 goes here.', 'Placeholder', true, now() - interval '578 minutes'),
+  (1, 2, 8, '/portal/gallery/placeholder/squash?v=22', 'Squash on Squash court 1, day 2', 'Placeholder artwork in squash colours: a real photo of Squash court 1 goes here.', 'Placeholder', true, now() - interval '577 minutes'),
+  (1, 2, 9, '/portal/gallery/placeholder/athletics?v=21', 'Athletics on Long jump pit, day 2', 'Placeholder artwork in athletics colours: a real photo of Long jump pit goes here.', 'Placeholder', true, now() - interval '576 minutes'),
+  (1, 2, 9, '/portal/gallery/placeholder/athletics?v=22', 'Athletics on Long jump pit, day 2', 'Placeholder artwork in athletics colours: a real photo of Long jump pit goes here.', 'Placeholder', true, now() - interval '575 minutes'),
+  (1, 2, 10, '/portal/gallery/placeholder/swimming?v=21', 'Swimming on Competition pool, day 2', 'Placeholder artwork in swimming colours: a real photo of Competition pool goes here.', 'Placeholder', true, now() - interval '574 minutes'),
+  (1, 3, 1, '/portal/gallery/placeholder/cricket?v=31', 'Cricket on Cricket ground 1, day 3', 'Placeholder artwork in cricket colours: a real photo of Cricket ground 1 goes here.', 'Placeholder', true, now() - interval '573 minutes'),
+  (1, 3, 2, '/portal/gallery/placeholder/football?v=31', 'Football on Football turf A, day 3', 'Placeholder artwork in football colours: a real photo of Football turf A goes here.', 'Placeholder', true, now() - interval '572 minutes'),
+  (1, 3, 2, '/portal/gallery/placeholder/football?v=32', 'Football on Football turf A, day 3', 'Placeholder artwork in football colours: a real photo of Football turf A goes here.', 'Placeholder', true, now() - interval '571 minutes'),
+  (1, 3, 3, '/portal/gallery/placeholder/basketball?v=31', 'Basketball on Basketball court 1, day 3', 'Placeholder artwork in basketball colours: a real photo of Basketball court 1 goes here.', 'Placeholder', true, now() - interval '570 minutes'),
+  (1, 3, 4, '/portal/gallery/placeholder/volleyball?v=31', 'Volleyball on Volleyball court 2, day 3', 'Placeholder artwork in volleyball colours: a real photo of Volleyball court 2 goes here.', 'Placeholder', true, now() - interval '569 minutes'),
+  (1, 3, 5, '/portal/gallery/placeholder/badminton?v=31', 'Badminton on Badminton court 1, day 3', 'Placeholder artwork in badminton colours: a real photo of Badminton court 1 goes here.', 'Placeholder', true, now() - interval '568 minutes'),
+  (1, 3, 6, '/portal/gallery/placeholder/tennis?v=31', 'Tennis on Tennis court 1, day 3', 'Placeholder artwork in tennis colours: a real photo of Tennis court 1 goes here.', 'Placeholder', true, now() - interval '567 minutes'),
+  (1, 3, 6, '/portal/gallery/placeholder/tennis?v=32', 'Tennis on Tennis court 2, day 3', 'Placeholder artwork in tennis colours: a real photo of Tennis court 2 goes here.', 'Placeholder', true, now() - interval '566 minutes'),
+  (1, 3, 7, '/portal/gallery/placeholder/table-tennis?v=31', 'Table tennis on Table tennis table 3, day 3', 'Placeholder artwork in table tennis colours: a real photo of Table tennis table 3 goes here.', 'Placeholder', true, now() - interval '565 minutes'),
+  (1, 3, 7, '/portal/gallery/placeholder/table-tennis?v=32', 'Table tennis on Table tennis table 3, day 3', 'Placeholder artwork in table tennis colours: a real photo of Table tennis table 3 goes here.', 'Placeholder', true, now() - interval '564 minutes'),
+  (1, 3, 8, '/portal/gallery/placeholder/squash?v=31', 'Squash on Squash court 2, day 3', 'Placeholder artwork in squash colours: a real photo of Squash court 2 goes here.', 'Placeholder', true, now() - interval '563 minutes'),
+  (1, null, null, '/portal/gallery/placeholder/venue?v=1', 'The Centre for Sports Excellence', 'Placeholder artwork for a photo of the venue.', 'Placeholder', true, now() - interval '562 minutes');
 
 commit;
 

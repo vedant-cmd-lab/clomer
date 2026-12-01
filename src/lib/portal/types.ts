@@ -128,3 +128,62 @@ export type Directory = {
   demo: boolean;
   demoNow: string | null;
 };
+
+export type Edition = {
+  id: number;
+  slug: string;
+  name: string;
+  city: string;
+  starts_on: string;
+  ends_on: string;
+  is_current: boolean;
+  status: "live" | "archived";
+  is_sample: boolean;
+  archived_at: string | null;
+  note: string | null;
+};
+
+export type Recap = {
+  day: number;
+  title: string;
+  body: string;
+  facts: unknown;
+  source: "template" | "ai" | "edited";
+  model: string | null;
+  status: "draft" | "published";
+  generated_at: string;
+  published_at: string | null;
+  updated_at: string;
+};
+
+export type Photo = {
+  id: string;
+  day: number | null;
+  sport_id: number | null;
+  url: string;
+  storage_path: string | null;
+  caption: string;
+  alt: string;
+  credit: string | null;
+  is_placeholder: boolean;
+  created_at: string;
+};
+
+export type ArchivedStanding = { rank: number; school_id: string | null; school_name: string; school_short: string; school_city: string; school_colour: string; points: number; golds: number; silvers: number; bronzes: number };
+export type ArchivedRecord = {
+  id: number;
+  edition_id: number;
+  kind: "mark" | "team_score";
+  sport_slug: string;
+  event: string;
+  format: ScoreFormat;
+  value: number;
+  athlete_name: string | null;
+  school_id: string | null;
+  school_name: string;
+  school_short: string;
+  school_colour: string;
+  match_label: string;
+  match_id: string | null;
+  set_on: string;
+};

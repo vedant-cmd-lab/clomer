@@ -11,8 +11,12 @@ const LINKS = [
   { href: "/portal/sports", label: "sports" },
   { href: "/portal/schools", label: "schools" },
   { href: "/portal/performers", label: "performers" },
+  { href: "/portal/records", label: "records" },
+  { href: "/portal/recaps", label: "recaps" },
+  { href: "/portal/gallery", label: "gallery" },
   { href: "/portal/venue", label: "venue" },
   { href: "/portal/announcements", label: "news" },
+  { href: "/portal/archive", label: "archive" },
 ];
 
 export function NavLinks() {

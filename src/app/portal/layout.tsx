@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import Link from "next/link";
 import "./portal.css";
-import { getDirectory, getStaff } from "@/lib/portal/data";
+import { getCurrentEdition, getDirectory, getStaff } from "@/lib/portal/data";
 import { LiveProvider } from "@/components/portal/live";
 import { PortalHeader } from "@/components/portal/PortalHeader";
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#2A3ED7" };
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
-  const [dir, staff] = await Promise.all([getDirectory(), getStaff()]);
+  const [dir, staff, edition] = await Promise.all([getDirectory(), getStaff(), getCurrentEdition()]);
   return (
     <html lang="en-IN" className={inter.variable}>
       <body className="min-h-dvh">
@@ -27,6 +27,14 @@ export default async function PortalLayout({ children }: { children: React.React
           {dir.demo ? (
             <p data-chrome className="bg-lime px-[clamp(16px,4vw,48px)] py-1.5 text-center text-xs font-semibold text-ebony print:hidden">
               Demo data: every school, student and result here is invented. The event is shown as it would be on day 3 at 14:00.
+            </p>
+          ) : null}
+          {edition?.status === "archived" ? (
+            <p data-chrome className="bg-ebony px-[clamp(16px,4vw,48px)] py-2 text-center text-sm font-semibold text-lime print:hidden">
+              {edition.name} is over and archived: every result is final.{" "}
+              <Link href={`/portal/archive/${edition.slug}`} className="underline underline-offset-2">
+                See it in the season archive
+              </Link>
             </p>
           ) : null}
           <main className="mx-auto w-full max-w-[1320px] px-[clamp(16px,4vw,48px)] pt-6 pb-20">{children}</main>

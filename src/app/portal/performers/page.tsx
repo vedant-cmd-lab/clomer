@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getAllMatches, getAthletes, getDirectory, getPlayersOfDay, getPlayerTotals } from "@/lib/portal/data";
-import { dayName, fmtDistance, fmtTime, lookup } from "@/lib/portal/format";
+import { article, dayName, fmtDistance, fmtTime, lookup } from "@/lib/portal/format";
 import { bestMarks, TEAM_BOARDS, topTotals } from "@/lib/portal/performers";
 import type { Athlete, School } from "@/lib/portal/types";
 import { Crest } from "@/components/portal/Crest";
@@ -16,7 +16,7 @@ function Who({ athlete, school, hiddenLabel }: { athlete?: Athlete; school?: Sch
     <span className="flex min-w-0 items-center gap-2.5">
       <Crest school={school} size={22} />
       <span className="min-w-0">
-        <span className="block truncate font-semibold">{athlete ? athlete.display_name : hiddenLabel ?? `A ${school?.name ?? "school"} player`}</span>
+        <span className="block truncate font-semibold">{athlete ? athlete.display_name : hiddenLabel ?? `${article(school?.name ?? "school", true)} ${school?.name ?? "school"} player`}</span>
         <span className="block truncate text-sm text-ebony/55">
           {athlete ? school?.name : "Name not shown"}
           {athlete?.squad_no ? ` · no. ${athlete.squad_no}` : ""}

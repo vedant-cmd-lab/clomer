@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import type { Announcement, Athlete, Category, Court, Directory, LedgerRow, Match, PlayerOfDay, PlayerTotal, School, ScoreEvent, Sport, Staff, Standing } from "./types";
+import type { Announcement, ArchivedRecord, ArchivedStanding, Athlete, Edition, Photo, Recap, Category, Court, Directory, LedgerRow, Match, PlayerOfDay, PlayerTotal, School, ScoreEvent, Sport, Staff, Standing } from "./types";
 
 /* Server-side reads for the portal. Everything goes through the visitor's own Supabase session,
    so row level security decides what they see (e.g. athletes' names). Each read is cached
@@ -166,4 +166,62 @@ export async function getPlayerStats(matchIds: string[]) {
     stat: "goals" | "points" | "runs" | "wickets";
     value: number;
   }[];
+}
+
+const EDITION_COLUMNS = "id, slug, name, city, starts_on, ends_on, is_current, status, is_sample, archived_at, note";
+
+/** Every edition, newest first. */
+export const getEditions = cache(async (): Promise<Edition[]> => {
+  const db = await createClient();
+  return must(await db.from("editions").select(EDITION_COLUMNS).order("starts_on", { ascending: false }), "editions") as Edition[];
+});
+
+export const getCurrentEdition = cache(async (): Promise<Edition | null> => (await getEditions()).find((e) => e.is_current) ?? null);
+
+/** Recaps the visitor may read: published ones for the public, drafts too for organisers. */
+export const getRecaps = cache(async (): Promise<Recap[]> => {
+  const db = await createClient();
+  const edition = await getCurrentEdition();
+  if (!edition) return [];
+  return must(
+    await db.from("recaps").select("day, title, body, facts, source, model, status, generated_at, published_at, updated_at").eq("edition_id", edition.id).order("day"),
+    "recaps",
+  ) as Recap[];
+});
+
+export const getPhotos = cache(async (editionId?: number): Promise<Photo[]> => {
+  const db = await createClient();
+  const edition = editionId ?? (await getCurrentEdition())?.id;
+  if (!edition) return [];
+  return must(
+    await db.from("photos").select("id, day, sport_id, url, storage_path, caption, alt, credit, is_placeholder, created_at").eq("edition_id", edition).order("day", { nullsFirst: true }).order("created_at"),
+    "photos",
+  ) as Photo[];
+});
+
+/** An archived edition's frozen standings. */
+export async function getArchivedStandings(editionId: number): Promise<ArchivedStanding[]> {
+  const db = await createClient();
+  return must(
+    await db.from("edition_standings").select("rank, school_id, school_name, school_short, school_city, school_colour, points, golds, silvers, bronzes").eq("edition_id", editionId).order("rank").order("school_name"),
+    "archived standings",
+  ) as ArchivedStanding[];
+}
+
+/** Records from archived editions. Athletes' names come back only when public names are on. */
+export const getArchivedRecords = cache(async (editionId?: number): Promise<ArchivedRecord[]> => {
+  const db = await createClient();
+  let query = db.from("archived_records").select("id, edition_id, kind, sport_slug, event, format, value, athlete_name, school_id, school_name, school_short, school_colour, match_label, match_id, set_on").order("sport_slug").order("event");
+  if (editionId !== undefined) query = query.eq("edition_id", editionId);
+  return must(await query, "archived records") as ArchivedRecord[];
+});
+
+/** Names a public page may print: only when public names are on and the school has confirmed consent.
+    Checked explicitly because staff sessions can read names the public cannot. */
+export async function getPublicNames(ids: string[]): Promise<Map<string, string>> {
+  const dir = await getDirectory();
+  if (!dir.publicNames || !ids.length) return new Map();
+  const db = await createClient();
+  const rows = must(await db.from("athletes").select("id, display_name, consent_public").in("id", ids), "athletes") as { id: string; display_name: string; consent_public: boolean }[];
+  return new Map(rows.filter((r) => r.consent_public).map((r) => [r.id, r.display_name]));
 }

@@ -217,7 +217,17 @@ function matchEntry(r: MatchRow, m: Match | undefined, look: Lookup): Entry {
   };
 }
 
-/* An announcement, setting or points-table change. */
+const ADMIN_HREF: Record<string, (r: AdminRow) => string> = {
+  announcement: () => "/portal/announcements",
+  player_of_day: () => "/portal/performers",
+  setting: () => "/portal/admin/settings",
+  points_rule: () => "/portal/admin/settings",
+  recap: () => "/portal/admin/recaps",
+  photo: () => "/portal/admin/gallery",
+  edition: () => "/portal/archive",
+};
+
+/* An announcement, setting, points-table, recap, photo or archive change. */
 function adminEntry(r: AdminRow, look: Lookup): Entry {
   const changes: string[] = [];
   const show = (v: unknown) => (v === null || v === undefined ? "–" : typeof v === "boolean" ? (v ? "on" : "off") : String(v));
@@ -227,8 +237,10 @@ function adminEntry(r: AdminRow, look: Lookup): Entry {
     const keys = new Set([...Object.keys(r.before ?? {}), ...Object.keys(r.after ?? {})]);
     for (const k of keys) {
       const b = r.before?.[k], a = r.after?.[k];
-      const label = { value: "Value", points: "Points", pinned: "Pinned", reason: "Reason" }[k];
-      if (label && JSON.stringify(b) !== JSON.stringify(a)) changes.push(`${label}: ${show(b)} → ${show(a)}`);
+      const label = { value: "Value", points: "Points", pinned: "Pinned", reason: "Reason", title: "Title", status: "Status", source: "Written by", words: "Words", day: "Day", url: "Image", unfinished_matches: "Unfinished matches" }[k];
+      /* image addresses are long: the file name is enough to tell them apart */
+      const fmt = (v: unknown) => (k === "url" && typeof v === "string" ? (v.split("/").pop() ?? v) : show(v));
+      if (label && JSON.stringify(b) !== JSON.stringify(a)) changes.push(`${label}: ${fmt(b)} → ${fmt(a)}`);
     }
     if (r.action === "announcement deleted" && r.before) changes.push(`Was: ${String(r.before.body ?? "")}`);
   }
@@ -238,7 +250,7 @@ function adminEntry(r: AdminRow, look: Lookup): Entry {
     at: r.at,
     who: r.actor_name,
     what: r.action.charAt(0).toUpperCase() + r.action.slice(1),
-    where: { label: `${r.summary}${sport ? ` (${sport})` : ""}`, href: r.entity === "announcement" ? "/portal/announcements" : r.entity === "player_of_day" ? "/portal/performers" : r.entity === "setting" || r.entity === "points_rule" ? "/portal/admin/settings" : undefined },
+    where: { label: `${r.summary}${sport ? ` (${sport})` : ""}`, href: ADMIN_HREF[r.entity]?.(r) },
     changes,
   };
 }

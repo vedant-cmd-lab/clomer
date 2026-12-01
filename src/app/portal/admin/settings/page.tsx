@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getDirectory, getPointsRules, getStaff } from "@/lib/portal/data";
+import Link from "next/link";
+import { getAllMatches, getCurrentEdition, getDirectory, getPointsRules, getStaff } from "@/lib/portal/data";
+import { ArchiveForm } from "@/components/portal/ArchiveForm";
 import { setPublicNames } from "../actions";
 import { PointsRulesForm } from "@/components/portal/PointsRulesForm";
 import { SectionHead } from "@/components/portal/ui";
@@ -8,8 +10,9 @@ import { SectionHead } from "@/components/portal/ui";
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsDesk() {
-  const [staff, dir, rules] = await Promise.all([getStaff(), getDirectory(), getPointsRules()]);
+  const [staff, dir, rules, edition, matches] = await Promise.all([getStaff(), getDirectory(), getPointsRules(), getCurrentEdition(), getAllMatches()]);
   if (staff?.role !== "organiser") redirect("/portal/admin");
+  const unfinished = matches.filter((m) => m.status !== "final" && m.status !== "cancelled").length;
   return (
     <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
       <section>
@@ -29,6 +32,21 @@ export default async function SettingsDesk() {
         <p className="mb-5 text-ebony/80">Points for each final place in a category. Leave a place empty to award nothing. Standings and every school’s ledger update as soon as you save.</p>
         <PointsRulesForm rules={rules} />
       </section>
+      {edition ? (
+        <section className="lg:col-span-2">
+          <SectionHead title="end of the event" label="Season archive" />
+          {edition.status === "archived" ? (
+            <p className="rounded-md bg-ebony/5 p-4 text-ebony/80">
+              {edition.name} was archived on {new Date(edition.archived_at ?? "").toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}. Its results are final and
+              read-only. <Link href={`/portal/archive/${edition.slug}`} className="font-semibold underline underline-offset-2">See it in the archive</Link>.
+            </p>
+          ) : (
+            <div className="max-w-2xl">
+              <ArchiveForm slug={edition.slug} name={edition.name} unfinished={unfinished} />
+            </div>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

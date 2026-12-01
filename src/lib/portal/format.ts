@@ -170,3 +170,9 @@ export type Lookup = ReturnType<typeof lookup>;
 
 /** The portal's "now": the demo's frozen moment while demo data is loaded, otherwise the real clock. */
 export const portalNow = (demoNow: string | null): number => (demoNow ? new Date(demoNow).getTime() : Date.now());
+
+/** "a" or "an" before a word, by its first letter: "an Indradhanush Vidya Niketan athlete". */
+export const article = (word: string, capital = false) => {
+  const a = /^[aeiou]/i.test(word) ? "an" : "a";
+  return capital ? a.charAt(0).toUpperCase() + a.slice(1) : a;
+};
