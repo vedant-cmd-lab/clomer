@@ -16,7 +16,7 @@ You need Node 24, a Supabase project and (to deploy) a Vercel project.
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
    PORTAL_DEMO_LOGIN=true          # one-click demo sign-in on /portal/login; leave unset for real use
    PORTAL_DEMO_PASSWORD=...        # password of the seeded demo accounts; server-only, mark it sensitive
-   PORTAL_DEMO_PASSCODE=...        # passcode that unlocks the demo sign-in buttons on a device; server-only
+   PORTAL_DEMO_PASSCODE=...        # optional: a passcode a device must enter before the demo buttons show
    ANTHROPIC_API_KEY=...           # optional, server-only: lets an AI model write recap drafts
    ```
 
@@ -25,23 +25,41 @@ You need Node 24, a Supabase project and (to deploy) a Vercel project.
 3. **Database.** Run every file in `supabase/migrations/` in name order (Supabase CLI: `supabase db push`,
    or paste each into the SQL editor). They create the tables, access rules, write functions, views,
    realtime broadcasts and the `gallery` storage bucket.
-4. **Demo data (optional).** In the SQL editor run `supabase/seed.sql`, then
-   `scripts/portal/demo-users.sql` with `__DEMO_PASSWORD__` replaced by your `PORTAL_DEMO_PASSWORD`, then
-   `supabase/seed-recaps.sql`. Running them again resets the demo (gallery uploads are not part of the
-   seed; remove them from the gallery desk first, so their files are deleted too).
+4. **Demo data (optional).** Load or reset it with one command (needs `psql`):
+
+   ```bash
+   SUPABASE_DB_URL='postgresql://...' PORTAL_DEMO_PASSWORD='...' npm run portal:reseed
+   ```
+
+   `SUPABASE_DB_URL` is the database connection string (Supabase dashboard → Connect → Session pooler,
+   with your database password); `PORTAL_DEMO_PASSWORD` must match the one in Vercel. It runs
+   `supabase/seed.sql`, `scripts/portal/demo-users.sql` and `supabase/seed-recaps.sql` in order and stops
+   at the first error. It replaces everything in the current edition, real staff rows included. Without
+   `psql`, paste the three files into the SQL editor in that order, replacing `__DEMO_PASSWORD__`. Files
+   uploaded to the gallery are not removed by a re-seed; delete them from the gallery desk first.
 5. **Run.** `npm run dev` and open `http://localhost:3000/portal`. The landing page stays at `/`.
 6. **Deploy.** Vercel builds every push. Functions run in Mumbai (`bom1`). The portal branch gets a
    preview URL; production follows `master`.
 
 ## Demo accounts
 
-Seeded by `scripts/portal/demo-users.sql`. The sign-in page offers a one-click button for each only
-when `PORTAL_DEMO_LOGIN=true` and both `PORTAL_DEMO_PASSWORD` and `PORTAL_DEMO_PASSCODE` are set, and
-only on a device that has entered the passcode. The device then keeps an httpOnly cookie for a year
-(an HMAC of the passcode, never the passcode itself). Changing `PORTAL_DEMO_PASSCODE` locks every device
-out of the demo buttons; anyone already signed in as a demo account stays signed in until they sign out,
-so also change `PORTAL_DEMO_PASSWORD` (and re-run `demo-users.sql`) to end those sessions. Public pages
-never ask for the passcode.
+Seeded by `scripts/portal/demo-users.sql`. The sign-in page offers a one-click button for each when
+`PORTAL_DEMO_LOGIN=true` and `PORTAL_DEMO_PASSWORD` is set. Production currently runs this way, open to
+anyone.
+
+Limits on demo accounts (any `@demo.ssl27.example` user): they can't upload gallery photos or freeze the
+edition. This is enforced in the database (`private.is_demo_account()` in `add_photo`,
+`archive_current_edition` and the storage upload policy), not only hidden in the app, because a
+signed-in session's token could otherwise call those directly. Everything else a demo organiser can do
+(scoring, corrections, schedule, announcements, recaps, settings, removing photos) still works, so
+visitors can change the demo data: re-seed to reset it. The limits apply wherever this database is
+used, previews included.
+
+Optional passcode: set `PORTAL_DEMO_PASSCODE` and each device must enter it once before the buttons
+show (it keeps an httpOnly cookie for a year holding an HMAC of the passcode, never the passcode itself;
+the sign-in action checks it too). Changing it locks every device out; people already signed in as a
+demo account stay signed in until they sign out, so also change `PORTAL_DEMO_PASSWORD` and re-seed to
+end those sessions.
 
 | Role | Email | Name | Scope |
 | --- | --- | --- | --- |
@@ -256,7 +274,7 @@ The demo is frozen at day 4, 14:45: days 1 to 3 are final, 13 of the 16 finals a
 live (boys' basketball, girls' football, girls' table tennis) and three are still to come (squash boys
 and girls, girls' basketball). 35 of the 50 schools have points. Recaps and players of the day cover days
 1 to 3. Statuses come from the data, not the clock. Every page, the big screen and every result
-card say the data is invented. To reset, follow step 4 of Setup. To regenerate the recaps after changing
+card say the data is invented. To reset: `npm run portal:reseed` (step 4 of Setup). To regenerate the recaps after changing
 the seed generator: load `seed.sql`, then `npx tsx --env-file=.env.local scripts/portal/generate-recaps.mts`.
 
 ## Before real use

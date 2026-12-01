@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getStaff } from "@/lib/portal/data";
 import { demoSignIn, unlockDemo } from "../auth-actions";
-import { demoEnabled, demoUnlocked } from "@/lib/portal/demo-gate";
+import { demoEnabled, demoUnlocked, passcodeRequired } from "@/lib/portal/demo-gate";
 import { LoginForm } from "@/components/portal/LoginForm";
 
 export const metadata: Metadata = { title: "Staff sign in" };
@@ -37,7 +37,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
           <h2 className="ssl-display mt-2 text-3xl">sign in as a role</h2>
           {unlocked ? (
             <>
-              <p className="mt-2 text-sm text-paint/70">Seeded demo accounts, one click, no email needed. This device has the demo passcode.</p>
+              <p className="mt-2 text-sm text-paint/70">Seeded demo accounts, one click, no email needed. {passcodeRequired() ? "This device has the demo passcode." : "Demo accounts can’t upload photos or freeze the edition."}</p>
               {error ? <p className="mt-4 rounded-[3px] bg-pen px-3 py-2 text-sm font-semibold">Demo sign-in failed. Check PORTAL_DEMO_PASSWORD matches the seeded accounts.</p> : null}
               <ul className="mt-6 grid gap-3">
                 {DEMO.map((d) => (

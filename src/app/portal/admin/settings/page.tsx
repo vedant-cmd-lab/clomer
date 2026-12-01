@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getAllMatches, getCurrentEdition, getDirectory, getPointsRules, getStaff } from "@/lib/portal/data";
 import { ArchiveForm } from "@/components/portal/ArchiveForm";
+import { isDemoAccount } from "@/lib/portal/demo-gate";
 import { setPublicNames } from "../actions";
 import { PointsRulesForm } from "@/components/portal/PointsRulesForm";
 import { SectionHead } from "@/components/portal/ui";
@@ -42,7 +43,13 @@ export default async function SettingsDesk() {
             </p>
           ) : (
             <div className="max-w-2xl">
-              <ArchiveForm slug={edition.slug} name={edition.name} unfinished={unfinished} />
+              {isDemoAccount(staff.email) ? (
+                <p className="rounded-md border-2 border-dashed border-ebony/25 bg-paint p-4 text-ebony/80">
+                  Freezing the edition is turned off for demo accounts, so the public demo stays live. A real organiser account can archive the edition here when the event ends.
+                </p>
+              ) : (
+                <ArchiveForm slug={edition.slug} name={edition.name} unfinished={unfinished} />
+              )}
             </div>
           )}
         </section>

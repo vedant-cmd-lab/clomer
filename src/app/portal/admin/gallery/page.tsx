@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getDirectory, getPhotos, getStaff } from "@/lib/portal/data";
 import { PhotoUpload, RemovePhoto } from "@/components/portal/GalleryDesk";
+import { isDemoAccount } from "@/lib/portal/demo-gate";
 import { SectionHead, TextLink } from "@/components/portal/ui";
 
 export const metadata: Metadata = { title: "Gallery desk" };
@@ -18,7 +19,13 @@ export default async function GalleryDeskPage() {
         <p className="mb-5 text-ebony/80">
           Only publish photos in which no student can be identified, unless their school has confirmed consent. Crowd shots from behind, courts, equipment and the venue are safest.
         </p>
-        <PhotoUpload sports={dir.sports.map((s) => ({ id: s.id, name: s.name }))} />
+        {isDemoAccount(staff.email) ? (
+          <p className="rounded-md border-2 border-dashed border-ebony/25 bg-paint p-4 text-ebony/80">
+            Uploading is turned off for demo accounts, so the public demo only ever shows placeholder artwork. A real organiser account can upload photos here.
+          </p>
+        ) : (
+          <PhotoUpload sports={dir.sports.map((s) => ({ id: s.id, name: s.name }))} />
+        )}
       </section>
       <section className="min-w-0">
         <SectionHead title="in the gallery" label={`${photos.length} photos`} action={<TextLink href="/portal/gallery">public page</TextLink>} />
