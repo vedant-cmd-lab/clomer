@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/portal/standings", label: "standings" },
   { href: "/portal/sports", label: "sports" },
   { href: "/portal/schools", label: "schools" },
+  { href: "/portal/venue", label: "venue" },
   { href: "/portal/announcements", label: "news" },
 ];
 

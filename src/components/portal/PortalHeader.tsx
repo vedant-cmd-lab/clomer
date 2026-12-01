@@ -8,7 +8,7 @@ export const ROLE_LABEL = { organiser: "Organiser", coordinator: "Coordinator", 
 
 export function PortalHeader({ staff }: { staff: Staff | null }) {
   return (
-    <header className="sticky top-0 z-40 bg-clay text-paint">
+    <header data-chrome className="sticky top-0 z-40 bg-clay text-paint print:hidden">
       <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-4 px-[clamp(16px,4vw,48px)] py-2.5">
         <Link href="/portal" className="flex items-center gap-3" aria-label="SSL’27 live portal home">
           <span className="ssl-logo w-[74px]" />

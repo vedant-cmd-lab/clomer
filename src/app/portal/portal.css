@@ -96,3 +96,33 @@
   margin-inline: calc(50% - 50vw);
   padding-inline: calc(50vw - 50%);
 }
+
+/* Printing (the court QR sheet): A4, white paper, no page chrome. */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  body {
+    background: #fff;
+  }
+  main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+}
+
+/* Big screen: the bar under the current panel fills over its 15 seconds. */
+@keyframes screen-progress {
+  from { width: 0; }
+  to { width: 100%; }
+}
+.screen-progress {
+  animation: screen-progress 15s linear forwards;
+}
+
+/* While the big screen is open, the portal's own header, banner and footer are removed,
+   so nothing behind the display can take keyboard focus. */
+html[data-screen] [data-chrome] {
+  display: none;
+}

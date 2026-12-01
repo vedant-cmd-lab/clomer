@@ -286,7 +286,9 @@ const race = (sport, event, gender, opts) => {
   const better = (a, b) => (fmt === "distance" ? b.cm - a.cm : a.time_ms - b.time_ms);
   const run = (m, entrants) => {
     addSides(m, entrants);
-    m.sides.forEach((s) => { s.score = perf(); });
+    /* no two marks alike within a race, so the places never contradict the times */
+    const used = new Set();
+    m.sides.forEach((s) => { let p; do { p = perf(); } while (used.has(JSON.stringify(p))); used.add(JSON.stringify(p)); s.score = p; });
     const order = [...m.sides].sort((a, b) => better(a.score, b.score));
     order.forEach((s, i) => { s.place = i + 1; s.is_winner = i === 0; });
     m.status = "final"; m.started = m.at; m.ended = addMin(m.at, fmt === "distance" ? 75 : 6); m.period = null;

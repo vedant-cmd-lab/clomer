@@ -25,12 +25,12 @@ export default async function PortalLayout({ children }: { children: React.React
         <LiveProvider dir={dir}>
           <PortalHeader staff={staff} />
           {dir.demo ? (
-            <p className="bg-lime px-[clamp(16px,4vw,48px)] py-1.5 text-center text-xs font-semibold text-ebony">
+            <p data-chrome className="bg-lime px-[clamp(16px,4vw,48px)] py-1.5 text-center text-xs font-semibold text-ebony print:hidden">
               Demo data: every school, student and result here is invented. The event is shown as it would be on day 3 at 14:00.
             </p>
           ) : null}
           <main className="mx-auto w-full max-w-[1320px] px-[clamp(16px,4vw,48px)] pt-6 pb-20">{children}</main>
-          <footer className="bg-ebony px-[clamp(16px,4vw,48px)] py-8 text-paint">
+          <footer data-chrome className="bg-ebony px-[clamp(16px,4vw,48px)] py-8 text-paint print:hidden">
             <div className="mx-auto flex max-w-[1320px] flex-wrap items-end justify-between gap-6">
               <Link href="/" className="block w-28" aria-label="School Sports League home">
                 <span className="ssl-logo w-full" />

@@ -7,6 +7,7 @@ import { MatchCard } from "@/components/portal/MatchCard";
 import { Scoreboard } from "@/components/portal/Scoreboard";
 import { Timeline } from "@/components/portal/Timeline";
 import { Place, SectionHead } from "@/components/portal/ui";
+import { ResultCard } from "@/components/portal/ResultCard";
 
 type Params = Promise<{ id: string }>;
 
@@ -67,6 +68,16 @@ export default async function MatchPage({ params }: { params: Params }) {
           <Timeline matchId={id} format={cat.format} initial={events} sides={match.sides} />
         </section>
         <div className="grid grid-cols-1 content-start gap-10">
+          {match.status === "final" ? (
+            <section>
+              <SectionHead title="result card" label="Share it" />
+              <ResultCard
+                matchId={id}
+                title={`${cat.name}, ${match.label}`}
+                fileName={`ssl27-${cat.slug}-${match.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`}
+              />
+            </section>
+          ) : null}
           {points.length || corrections.length ? (
             <section>
               <SectionHead title="points from this match" />

@@ -6,9 +6,12 @@ import { RefreshOn } from "@/components/portal/live";
 import { Empty, SectionHead, TextLink } from "@/components/portal/ui";
 import { AnnouncementList } from "@/components/portal/AnnouncementList";
 import { StandingsTable } from "@/components/portal/StandingsTable";
+import { FollowedSchool, FollowPicker } from "@/components/portal/FollowedSchool";
+import { getFollowedSlug } from "@/lib/portal/follow";
 
 export default async function PortalHome() {
-  const [dir, matches, standings, announcements] = await Promise.all([getDirectory(), getAllMatches(), getStandings(), getAnnouncements()]);
+  const [dir, matches, standings, announcements, followed] = await Promise.all([getDirectory(), getAllMatches(), getStandings(), getAnnouncements(), getFollowedSlug()]);
+  const school = followed ? dir.schools.find((s) => s.slug === followed) : undefined;
   const live = matches.filter((m) => isInPlay(m.status));
   /* "today" is the day of the live matches; failing that the demo's frozen day, or day 1 */
   const today = eventDay(live[0]?.scheduled_at ?? dir.demoNow ?? matches[0]?.scheduled_at ?? "2027-01-09T09:00:00+05:30") ?? 1;
@@ -22,7 +25,10 @@ export default async function PortalHome() {
   return (
     <div className="grid grid-cols-1 gap-12">
       <RefreshOn topics={["standings", "announcements"]} />
-      <section className="bleed -mt-6 bg-ebony pt-10 pb-12 text-paint">
+      {school ? (
+        <FollowedSchool school={school} schools={dir.schools} matches={matches} standing={standings.find((r) => r.school_id === school.id)} rank={rank[school.id]} />
+      ) : null}
+      <section className={`bleed ${school ? "" : "-mt-6"} bg-ebony pt-10 pb-12 text-paint`}>
         <p className="ssl-label text-lime">{dayLabel(today)} · Bengaluru</p>
         <h1 className="ssl-display mt-3 max-w-[14ch] text-[clamp(2.6rem,7vw,5.6rem)]">
           {live.length ? `${live.length} ${live.length === 1 ? "match" : "matches"} live now` : "the league today"}
@@ -36,6 +42,14 @@ export default async function PortalHome() {
           ))}
         </div>
         {!live.length ? <p className="mt-6 text-paint/70">Nothing is being played right now.</p> : null}
+        {!school ? (
+          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-paint/20 pt-6">
+            <p className="font-semibold">
+              Follow your school <span className="font-normal text-paint/70">to see its matches and rank first.</span>
+            </p>
+            <FollowPicker schools={dir.schools} />
+          </div>
+        ) : null}
       </section>
 
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">

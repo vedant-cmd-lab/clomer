@@ -16,11 +16,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/portal/admin/announcements", label: "announcements", show: staff.role === "organiser" || staff.role === "coordinator" },
     { href: "/portal/admin/settings", label: "settings", show: staff.role === "organiser" },
     { href: "/portal/admin/audit", label: "audit log", show: staff.role === "organiser" },
+    { href: "/portal/admin/qr", label: "court QR codes", show: staff.role === "organiser" },
+    { href: "/portal/screen", label: "big screen ↗", show: staff.role === "organiser" },
   ].filter((l) => l.show);
 
   return (
     <div>
-      <div className="bleed -mt-6 mb-8 flex flex-wrap items-center justify-between gap-4 border-b-[3px] border-ebony bg-paint py-4">
+      <div className="bleed -mt-6 mb-8 print:hidden flex flex-wrap items-center justify-between gap-4 border-b-[3px] border-ebony bg-paint py-4">
         <div>
           <p className="ssl-label text-[0.68rem] text-clay">
             {ROLE_LABEL[staff.role]} desk · {scopeLabel(staff, dir)}

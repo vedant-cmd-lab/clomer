@@ -6,6 +6,8 @@ import { ago, lookup } from "@/lib/portal/format";
 import { MatchCard } from "@/components/portal/MatchCard";
 import { RefreshOn } from "@/components/portal/live";
 import { Empty, Place, SectionHead } from "@/components/portal/ui";
+import { followSchool, unfollowSchool } from "@/app/portal/follow-actions";
+import { getFollowedSlug } from "@/lib/portal/follow";
 
 type Params = Promise<{ slug: string }>;
 
@@ -28,6 +30,7 @@ export default async function SchoolPage({ params }: { params: Params }) {
   const upcoming = mine.filter((m) => m.status !== "final");
   const played = mine.filter((m) => m.status === "final").reverse();
   const athletes = dir.athletes.filter((a) => a.school_id === school.id);
+  const following = (await getFollowedSlug()) === school.slug;
 
   return (
     <div className="grid grid-cols-1 gap-12">
@@ -44,6 +47,17 @@ export default async function SchoolPage({ params }: { params: Params }) {
             <div>
               <h1 className="ssl-display text-[clamp(2.2rem,5.6vw,4.2rem)]">{school.name}</h1>
               <p className="mt-1 font-semibold text-paint/70">{school.city}</p>
+              {following ? (
+                <form action={unfollowSchool} className="mt-3 flex items-center gap-3">
+                  <span className="rounded-[3px] bg-lime px-2.5 py-1 text-sm font-bold text-ebony">✓ following</span>
+                  <button className="min-h-11 text-sm font-bold lowercase underline">stop</button>
+                </form>
+              ) : (
+                <form action={followSchool} className="mt-3">
+                  <input type="hidden" name="school" value={school.slug} />
+                  <button className="min-h-11 rounded-[3px] bg-paint px-3 text-sm font-bold lowercase text-ebony hover:bg-lime">follow this school</button>
+                </form>
+              )}
             </div>
           </div>
           <a href="#points" className="text-right">

@@ -23,9 +23,20 @@ Moving between `/` and `/portal` is a full page load, because they have separate
 Public: `/portal` (today), `/portal/live`, `/portal/schedule`, `/portal/standings`, `/portal/sports/[slug]`,
 `/portal/schools/[slug]`, `/portal/matches/[id]`, `/portal/announcements`.
 
+Display and venue: `/portal/screen` (big screen for venue displays), `/portal/courts` and
+`/portal/courts/[slug]` (what's on at each court, the page each court's QR code opens), `/portal/venue`
+(illustrative map and day-by-day guide), `/portal/matches/[id]/card` (1080 × 1350 PNG result card).
+
 Staff: `/portal/login`, `/portal/admin` (role dashboard), `/portal/admin/matches/[id]` (scoring desk),
 `/portal/admin/schedule`, `/portal/admin/announcements`, `/portal/admin/settings`, `/portal/admin/audit`
-(organisers only).
+and `/portal/admin/qr` (printable court QR codes, six per A4 page) for organisers.
+
+Following a school: visitors pick a school on the home page or a school page. It is kept in an
+`ssl_follow` cookie on their device (the school's slug only, one year, no account), and the home page
+then leads with that school.
+
+Result cards use Inter from `assets/fonts` (OFL, see `LICENSE-Inter.txt`) and the SSL logo; both are
+bundled with the deployment through `outputFileTracingIncludes` in `next.config.ts`.
 
 The standings rank by points (default) or medals (`?by=medals`): gold, silver, bronze, then points.
 
